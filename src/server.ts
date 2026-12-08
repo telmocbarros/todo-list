@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { ConsoleEmailSender, SmtpEmailSender } from './email/email-sender.js';
 import { LabelRepository } from './labels/label.repository.js';
+import { SettingsRepository } from './settings/settings.repository.js';
 import { TodoRepository } from './todos/todo.repository.js';
 import { UserRepository } from './users/user.repository.js';
 
@@ -19,6 +20,7 @@ const app = buildApp(
     userRepository: new UserRepository(db),
     sessionRepository: new SessionRepository(db),
     emailTokenRepository: new EmailTokenRepository(db),
+    settingsRepository: new SettingsRepository(db),
     // Without SMTP settings, emails (and their links) are printed to the console instead of sent
     emailSender: smtp ? SmtpEmailSender.fromConfig(smtp) : new ConsoleEmailSender(),
   },

@@ -24,6 +24,9 @@ import {
 import { LIMITS } from './input.js';
 import { registerLabelRoutes } from './labels/label.controller.js';
 import { setUpRateLimits } from './rate-limit/rate-limit.js';
+import { registerSettingsRoutes } from './settings/settings.controller.js';
+import type { ISettingsRepository } from './settings/settings.repository.js';
+import { SettingsService } from './settings/settings.service.js';
 import type { ILabelRepository } from './labels/label.repository.js';
 import { LabelService } from './labels/label.service.js';
 import { registerTodoRoutes } from './todos/todo.controller.js';
@@ -48,6 +51,7 @@ export interface IAppDependencies {
   userRepository: IUserRepository;
   sessionRepository: ISessionRepository;
   emailTokenRepository: IEmailTokenRepository;
+  settingsRepository: ISettingsRepository;
   emailSender: IEmailSender;
 }
 
@@ -73,6 +77,7 @@ export const buildApp = (
     userRepository,
     sessionRepository,
     emailTokenRepository,
+    settingsRepository,
     emailSender,
   }: IAppDependencies,
   {
@@ -131,6 +136,7 @@ export const buildApp = (
     registerAuthRoutes(api, auth, rateLimits.login);
     registerUserRoutes(api, users, requireUser, rateLimits);
     registerPasswordResetRoutes(api, resets, rateLimits.forgotPassword);
+    registerSettingsRoutes(api, new SettingsService(settingsRepository), requireUser);
     registerTodoRoutes(api, new TodoService(todoRepository, labelRepository), requireUser);
     registerLabelRoutes(api, new LabelService(labelRepository, todoRepository), requireUser);
   });

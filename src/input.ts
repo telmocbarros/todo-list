@@ -19,6 +19,8 @@ export const LIMITS = {
   cursorLength: 200,
   pageSizeDefault: 20,
   pageSizeMax: 100,
+  // The longest IANA names are about 30 characters (America/Argentina/ComodRivadavia)
+  timeZoneLength: 64,
 } as const;
 
 // JSON Schema `pattern`s, matched as Unicode regular expressions.
