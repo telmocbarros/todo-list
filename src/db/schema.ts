@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { TEmailTokenType } from '../auth/email-token.model.js';
+import type { TDateFormat, TLanguage, TTimeFormat } from '../settings/settings.model.js';
 import type { TPriority } from '../todos/priority.js';
 
 export const users = sqliteTable(
@@ -98,3 +99,15 @@ export const todoLabels = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.todoId, table.labelId] })],
 );
+
+// One row per user, created on their first change; until then the defaults in settings.model.ts apply
+export const userSettings = sqliteTable('user_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  language: text('language').$type<TLanguage>().notNull(),
+  timeZone: text('time_zone').notNull(),
+  dateFormat: text('date_format').$type<TDateFormat>().notNull(),
+  timeFormat: text('time_format').$type<TTimeFormat>().notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
