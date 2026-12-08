@@ -160,7 +160,8 @@ The two are deliberately not the same thing. Completing a todo sets `completed_a
 - [x] Validate `language` against a supported list (`en`, `pt-PT`), and keep `date_format` and `time_format` as enums rather than free-form format strings.
 - [x] Validate `time_zone` with `Intl.DateTimeFormat`, storing the canonical spelling and refusing bare offsets such as `+01:00` (they ignore daylight saving). Not `Intl.supportedValuesOf('timeZone')`: it omits `UTC` and lags renames such as `Europe/Kyiv`.
 - [x] The API keeps storing and returning UTC, which it already does. The UI formats using these settings.
-- [ ] Error messages are currently hardcoded English in `src/errors.ts` and the services, so a language setting means giving each error a stable machine-readable code such as `todo.not_found`, plus parameters, and translating at the HTTP boundary from the user's setting or `Accept-Language`. Worth doing for the API contract even without translations.
+- [x] Every error response carries a stable machine-readable code such as `todo.not_found`, plus parameters, with the English messages in `src/errors.ts`.
+- [ ] Translate error messages at the HTTP boundary, from the user's setting or `Accept-Language`. Schema validation messages come from Fastify and have only the generic `request.invalid` code.
 
 ---
 
