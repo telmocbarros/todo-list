@@ -171,14 +171,18 @@ Separate from the history view. History is what the user reads; this is for audi
 
 **Schema**
 
-- [ ] `todo_events`: `id`, `todo_id`, `user_id`, `type`, `payload` (JSON), `created_at`. Types: `created`, `updated`, `completed`, `reopened`, `deleted`.
-- [ ] Deliberately **no** cascading foreign key on `todo_id`, so events outlive the todo they describe. Keep a snapshot in `payload`.
+- [x] `todo_events`: `id`, `todo_id`, `user_id`, `type`, `payload` (JSON), `created_at`. Types: `created`, `updated`, `completed`, `reopened`, `deleted`.
+- [x] Deliberately **no** cascading foreign key on `todo_id`, so events outlive the todo they describe. Keep a snapshot in `payload`.
+  - No foreign key on `user_id` either: the trail is kept after an account is deleted, for auditing. When account deletion is built, decide how long to keep it and whether to anonymize the snapshots, which hold personal data.
 
 **Work**
 
-- [ ] Write events in the service layer, since recording them is a business rule, never in the controller or the repository.
-- [ ] An injected audit service, so `TodoService` does not grow to hold this.
-- [ ] `GET /todos/:id/events`, user-scoped like everything else.
+- [x] Write events in the service layer, since recording them is a business rule, never in the controller or the repository.
+  - Decision: the service layer decides what to record, and `TodoRepository` stores the event in the same transaction as the change, so neither can be saved without the other.
+  - One event per change (`completed` or `reopened` wins over `updated`); an update that changes nothing records none.
+- [x] An injected audit service, so `TodoService` does not grow to hold this.
+- [x] `GET /todos/:id/events`, user-scoped like everything else. Oldest first, paged as `{ items, nextCursor }` with `?limit=` and `?cursor=` like the history, and still readable after the todo is deleted.
+- [ ] Record the labels removed from todos when a label is deleted; that change does not go through `TodoService` and leaves no event.
 
 ---
 
