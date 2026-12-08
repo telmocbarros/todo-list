@@ -147,17 +147,19 @@ The two are deliberately not the same thing. Completing a todo sets `completed_a
 
 **Schema**
 
-- [ ] `language` (BCP 47, such as `en` or `pt-PT`), `time_zone` (IANA, such as `Europe/Lisbon`), `date_format`, `time_format` (12h or 24h). Defaults are created at signup.
+- [x] `user_settings` (one row per user, cascade delete): `language` (BCP 47, such as `en` or `pt-PT`), `time_zone` (IANA, such as `Europe/Lisbon`), `date_format`, `time_format` (12h or 24h). Defaults: `en`, `UTC`, `YYYY-MM-DD`, `24h`.
+  - Decision: the row is created on a user's first change, not at signup; until then the defaults in `settings.model.ts` apply. This avoids a second write in signup (which is not transactional across repositories) and a backfill for existing users. The trade-off: changing a default also changes it for users who never chose.
 
 **Endpoints**
 
-- [ ] `GET /me/settings`
-- [ ] `PATCH /me/settings`
+- [x] `GET /me/settings`
+- [x] `PATCH /me/settings` (partial; returns all settings)
 
 **Work**
 
-- [ ] Validate `time_zone` against `Intl.supportedValuesOf('timeZone')` and `language` against a supported list. Keep `date_format` and `time_format` as enums rather than free-form format strings.
-- [ ] The API keeps storing and returning UTC, which it already does. The UI formats using these settings.
+- [x] Validate `language` against a supported list (`en`, `pt-PT`), and keep `date_format` and `time_format` as enums rather than free-form format strings.
+- [x] Validate `time_zone` with `Intl.DateTimeFormat`, storing the canonical spelling and refusing bare offsets such as `+01:00` (they ignore daylight saving). Not `Intl.supportedValuesOf('timeZone')`: it omits `UTC` and lags renames such as `Europe/Kyiv`.
+- [x] The API keeps storing and returning UTC, which it already does. The UI formats using these settings.
 - [ ] Error messages are currently hardcoded English in `src/errors.ts` and the services, so a language setting means giving each error a stable machine-readable code such as `todo.not_found`, plus parameters, and translating at the HTTP boundary from the user's setting or `Accept-Language`. Worth doing for the API contract even without translations.
 
 ---
