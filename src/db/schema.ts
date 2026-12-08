@@ -3,6 +3,7 @@ import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'driz
 import type { TEmailTokenType } from '../auth/email-token.model.js';
 import type { TDateFormat, TLanguage, TTimeFormat } from '../settings/settings.model.js';
 import type { TPriority } from '../todos/priority.js';
+import type { TodoEventModel, TTodoEventType } from '../todos/todo-event.model.js';
 
 export const users = sqliteTable(
   'users',
@@ -98,6 +99,26 @@ export const todoLabels = sqliteTable(
       .references(() => labels.id, { onDelete: 'cascade' }),
   },
   (table) => [primaryKey({ columns: [table.todoId, table.labelId] })],
+);
+
+/** The audit trail: appended to, never updated or deleted. */
+export const todoEvents = sqliteTable(
+  'todo_events',
+  {
+    // The order events were written, which pages follow; timestamps can be equal
+    position: integer('position').primaryKey({ autoIncrement: true }),
+    id: text('id').notNull(),
+    // Deliberately no foreign keys: events outlive both the todo they describe and the account
+    todoId: text('todo_id').notNull(),
+    userId: text('user_id').notNull(),
+    type: text('type').$type<TTodoEventType>().notNull(),
+    payload: text('payload', { mode: 'json' }).$type<TodoEventModel['payload']>().notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('todo_events_id_unique').on(table.id),
+    index('todo_events_user_todo_idx').on(table.userId, table.todoId, table.position),
+  ],
 );
 
 // One row per user, created on their first change; until then the defaults in settings.model.ts apply

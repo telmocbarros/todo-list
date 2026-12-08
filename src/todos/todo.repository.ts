@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { TDatabase } from '../db/client.js';
-import { todoLabels, todos } from '../db/schema.js';
+import { todoEvents, todoLabels, todos } from '../db/schema.js';
+import type { TodoEventModel } from './todo-event.model.js';
 import type { TodoModel } from './todo.model.js';
 
 /** Where the previous history page ended: the last todo's `completedAt` and `id`. */
@@ -19,8 +20,10 @@ export type TTodoQuery = { status: 'active' } | { status: 'history'; limit: numb
 export interface ITodoRepository {
   findMany(userId: string, query: TTodoQuery): Promise<TodoModel[]>;
   findById(userId: string, id: string): Promise<TodoModel | undefined>;
-  save(userId: string, todo: TodoModel): Promise<TodoModel>;
-  delete(userId: string, id: string): Promise<boolean>;
+  /** `event` is the audit record of this change, stored with it or not at all. */
+  save(userId: string, todo: TodoModel, event?: TodoEventModel): Promise<TodoModel>;
+  /** As `save`; `event` is only stored if a todo was deleted. */
+  delete(userId: string, id: string, event?: TodoEventModel): Promise<boolean>;
   removeLabel(userId: string, labelId: string): Promise<void>;
 }
 
@@ -92,7 +95,7 @@ export class TodoRepository implements ITodoRepository {
     return toTodo(row, links.map((link) => link.labelId));
   }
 
-  async save(userId: string, todo: TodoModel): Promise<TodoModel> {
+  async save(userId: string, todo: TodoModel, event?: TodoEventModel): Promise<TodoModel> {
     const { labelIds, ...row } = todo;
     await this.db.transaction(async (tx) => {
       const result = await tx
@@ -107,13 +110,18 @@ export class TodoRepository implements ITodoRepository {
       if (labelIds.length > 0) {
         await tx.insert(todoLabels).values(labelIds.map((labelId) => ({ todoId: todo.id, labelId })));
       }
+      if (event) await tx.insert(todoEvents).values({ ...event, userId });
     });
     return todo;
   }
 
-  async delete(userId: string, id: string): Promise<boolean> {
-    const result = await this.db.delete(todos).where(and(eq(todos.id, id), eq(todos.userId, userId)));
-    return result.rowsAffected > 0;
+  async delete(userId: string, id: string, event?: TodoEventModel): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const result = await tx.delete(todos).where(and(eq(todos.id, id), eq(todos.userId, userId)));
+      const deleted = result.rowsAffected > 0;
+      if (deleted && event) await tx.insert(todoEvents).values({ ...event, userId });
+      return deleted;
+    });
   }
 
   async removeLabel(userId: string, labelId: string): Promise<void> {
