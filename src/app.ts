@@ -22,6 +22,8 @@ import type { ISettingsRepository } from './settings/settings.repository.js';
 import { SettingsService } from './settings/settings.service.js';
 import type { ILabelRepository } from './labels/label.repository.js';
 import { LabelService } from './labels/label.service.js';
+import { TodoAuditService } from './todos/todo-audit.service.js';
+import type { ITodoEventRepository } from './todos/todo-event.repository.js';
 import { registerTodoRoutes } from './todos/todo.controller.js';
 import type { ITodoRepository } from './todos/todo.repository.js';
 import { TodoService } from './todos/todo.service.js';
@@ -31,6 +33,7 @@ import { UserService } from './users/user.service.js';
 
 export interface IAppDependencies {
   todoRepository: ITodoRepository;
+  todoEventRepository: ITodoEventRepository;
   labelRepository: ILabelRepository;
   userRepository: IUserRepository;
   sessionRepository: ISessionRepository;
@@ -57,6 +60,7 @@ export interface IAppOptions {
 export const buildApp = (
   {
     todoRepository,
+    todoEventRepository,
     labelRepository,
     userRepository,
     sessionRepository,
@@ -117,7 +121,8 @@ export const buildApp = (
     registerUserRoutes(api, users, requireUser, rateLimits);
     registerPasswordResetRoutes(api, resets, rateLimits.forgotPassword);
     registerSettingsRoutes(api, new SettingsService(settingsRepository), requireUser);
-    registerTodoRoutes(api, new TodoService(todoRepository, labelRepository), requireUser);
+    const audit = new TodoAuditService(todoEventRepository, todoRepository);
+    registerTodoRoutes(api, new TodoService(todoRepository, labelRepository, audit), audit, requireUser);
     registerLabelRoutes(api, new LabelService(labelRepository, todoRepository), requireUser);
   });
 

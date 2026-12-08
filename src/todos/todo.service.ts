@@ -3,6 +3,7 @@ import { NotFoundError, ValidationError } from '../errors.js';
 import { cleanText, normalizeText } from '../input.js';
 import type { ILabelRepository } from '../labels/label.repository.js';
 import { DEFAULT_PRIORITY } from './priority.js';
+import type { TodoAuditService } from './todo-audit.service.js';
 import type { CreateTodoDTO, UpdateTodoDTO } from './todo.dto.js';
 import type { TodoModel } from './todo.model.js';
 import type { ITodoCursor, ITodoRepository } from './todo.repository.js';
@@ -52,6 +53,7 @@ export class TodoService {
   constructor(
     private readonly repository: ITodoRepository,
     private readonly labels: ILabelRepository,
+    private readonly audit: TodoAuditService,
     { now = () => new Date() }: ITodoServiceOptions = {},
   ) {
     this.now = now;
@@ -110,7 +112,7 @@ export class TodoService {
   ): Promise<TodoModel> {
     const resolvedLabelIds = await this.resolveLabelIds(userId, labelIds);
     const now = this.now().toISOString();
-    return this.repository.save(userId, {
+    const todo: TodoModel = {
       id: randomUUID(),
       title: cleanText(title),
       description: normalizeText(description),
@@ -121,7 +123,8 @@ export class TodoService {
       dueDate: normalizeDate(dueDate),
       createdAt: now,
       updatedAt: now,
-    });
+    };
+    return this.repository.save(userId, todo, this.audit.created(todo));
   }
 
   async update(userId: string, id: string, patch: UpdateTodoDTO): Promise<TodoModel> {
@@ -130,7 +133,7 @@ export class TodoService {
     const description = patch.description && normalizeText(patch.description);
     const labelIds = patch.labelIds && (await this.resolveLabelIds(userId, patch.labelIds));
     const now = this.now().toISOString();
-    return this.repository.save(userId, {
+    const updated: TodoModel = {
       ...existing,
       ...patch,
       ...(title !== undefined && { title }),
@@ -139,10 +142,14 @@ export class TodoService {
       ...(patch.dueDate !== undefined && { dueDate: normalizeDate(patch.dueDate) }),
       completedAt: this.completedAt(existing, patch, now),
       updatedAt: now,
-    });
+    };
+    return this.repository.save(userId, updated, this.audit.updated(existing, updated));
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('todo.not_found');
+    const existing = await this.get(userId, id);
+    const event = this.audit.deleted(existing, this.now().toISOString());
+    // False if it was deleted in the meantime
+    if (!(await this.repository.delete(userId, id, event))) throw new NotFoundError('todo.not_found');
   }
 }

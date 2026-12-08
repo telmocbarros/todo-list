@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, NotFoundError } from '../errors.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
+import { TodoAuditService } from '../todos/todo-audit.service.js';
 import { TodoService } from '../todos/todo.service.js';
 import { LabelService } from './label.service.js';
 
@@ -15,10 +16,12 @@ describe('LabelService', () => {
   let bob: string;
 
   beforeEach(async () => {
-    const { todoRepository, labelRepository, userRepository, close } = await createTestDependencies();
+    const { todoRepository, todoEventRepository, labelRepository, userRepository, close } =
+      await createTestDependencies();
     closeDatabase = close;
     service = new LabelService(labelRepository, todoRepository);
-    todos = new TodoService(todoRepository, labelRepository);
+    const audit = new TodoAuditService(todoEventRepository, todoRepository);
+    todos = new TodoService(todoRepository, labelRepository, audit);
     ada = await createTestUser(userRepository, 'ada');
     bob = await createTestUser(userRepository, 'bob');
   });

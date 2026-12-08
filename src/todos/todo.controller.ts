@@ -3,6 +3,7 @@ import { currentUser } from '../auth/auth.controller.js';
 import { idParams, type IIdParams } from '../http.js';
 import { LIMITS, MULTI_LINE_TEXT, SINGLE_LINE_TEXT, TOKEN } from '../input.js';
 import { PRIORITIES } from './priority.js';
+import type { ITodoEventPageQuery, TodoAuditService } from './todo-audit.service.js';
 import type { CreateTodoDTO, UpdateTodoDTO } from './todo.dto.js';
 import type { IHistoryQuery, TodoService } from './todo.service.js';
 
@@ -28,9 +29,20 @@ const patchProperties = {
   completedAt: { type: 'null' },
 } as const;
 
+// Shared by the paged lists: the history and a todo's events
+const pageQuery = {
+  type: 'object',
+  properties: {
+    limit: { type: 'integer', minimum: 1, maximum: LIMITS.pageSizeMax, default: LIMITS.pageSizeDefault },
+    cursor: { type: 'string', maxLength: LIMITS.cursorLength, pattern: TOKEN },
+  },
+  additionalProperties: false,
+} as const;
+
 export const registerTodoRoutes = (
   app: FastifyInstance,
   service: TodoService,
+  audit: TodoAuditService,
   requireUser: onRequestAsyncHookHandler,
 ): void => {
   // Public: the fixed list holds no user data
@@ -44,24 +56,19 @@ export const registerTodoRoutes = (
 
   app.get<{ Querystring: IHistoryQuery }>(
     '/todos/history',
-    {
-      ...signedIn,
-      schema: {
-        querystring: {
-          type: 'object',
-          properties: {
-            limit: { type: 'integer', minimum: 1, maximum: LIMITS.pageSizeMax, default: LIMITS.pageSizeDefault },
-            cursor: { type: 'string', maxLength: LIMITS.cursorLength, pattern: TOKEN },
-          },
-          additionalProperties: false,
-        },
-      },
-    },
+    { ...signedIn, schema: { querystring: pageQuery } },
     async (req) => service.history(currentUser(req).id, req.query),
   );
 
   app.get<{ Params: IIdParams }>('/todos/:id', { ...signedIn, schema: { params: idParams } }, async (req) =>
     service.get(currentUser(req).id, req.params.id),
+  );
+
+  // The audit trail, oldest first; it can still be read after the todo is deleted
+  app.get<{ Params: IIdParams; Querystring: ITodoEventPageQuery }>(
+    '/todos/:id/events',
+    { ...signedIn, schema: { params: idParams, querystring: pageQuery } },
+    async (req) => audit.list(currentUser(req).id, req.params.id, req.query),
   );
 
   app.post<{ Body: CreateTodoDTO }>(

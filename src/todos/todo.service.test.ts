@@ -3,6 +3,7 @@ import { NotFoundError, ValidationError } from '../errors.js';
 import type { ILabelRepository } from '../labels/label.repository.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
+import { TodoAuditService } from './todo-audit.service.js';
 import type { ITodoRepository } from './todo.repository.js';
 import { TodoService } from './todo.service.js';
 
@@ -10,16 +11,19 @@ describe('TodoService', () => {
   let service: TodoService;
   let todos: ITodoRepository;
   let labels: ILabelRepository;
+  let audit: TodoAuditService;
   let ada: string;
   let bob: string;
   let closeDatabase: () => void;
 
   beforeEach(async () => {
-    const { todoRepository, labelRepository, userRepository, close } = await createTestDependencies();
+    const { todoRepository, todoEventRepository, labelRepository, userRepository, close } =
+      await createTestDependencies();
     todos = todoRepository;
     labels = labelRepository;
     closeDatabase = close;
-    service = new TodoService(todoRepository, labels);
+    audit = new TodoAuditService(todoEventRepository, todoRepository);
+    service = new TodoService(todoRepository, labels, audit);
     ada = await createTestUser(userRepository, 'ada');
     bob = await createTestUser(userRepository, 'bob');
   });
@@ -185,7 +189,7 @@ describe('TodoService', () => {
 
     beforeEach(() => {
       now = new Date('2030-01-01T00:00:00.000Z');
-      clocked = new TodoService(todos, labels, { now: () => now });
+      clocked = new TodoService(todos, labels, audit, { now: () => now });
     });
 
     it('starts with no completedAt', async () => {
