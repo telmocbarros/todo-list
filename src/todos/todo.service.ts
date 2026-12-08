@@ -39,7 +39,7 @@ const decodeCursor = (cursor: string): ITodoCursor => {
   } catch {
     // Not base64url JSON: rejected below like any other malformed cursor
   }
-  throw new ValidationError('Invalid cursor');
+  throw new ValidationError('todo.invalid_cursor');
 };
 
 /**
@@ -65,7 +65,7 @@ export class TodoService {
   private completedAt(existing: TodoModel, patch: UpdateTodoDTO, now: string): string | null {
     const completed = patch.completed ?? existing.completed;
     if (patch.completedAt === null) {
-      if (completed) throw new ValidationError('Reopen the todo before removing it from the history');
+      if (completed) throw new ValidationError('todo.completed_in_history');
       return null;
     }
     return completed && !existing.completed ? now : existing.completedAt;
@@ -75,7 +75,7 @@ export class TodoService {
   private async resolveLabelIds(userId: string, labelIds: string[]): Promise<string[]> {
     const unique = [...new Set(labelIds)];
     for (const id of unique) {
-      if (!(await this.labels.findById(userId, id))) throw new ValidationError(`Label ${id} does not exist`);
+      if (!(await this.labels.findById(userId, id))) throw new ValidationError('label.unknown', { id });
     }
     return unique;
   }
@@ -100,7 +100,7 @@ export class TodoService {
 
   async get(userId: string, id: string): Promise<TodoModel> {
     const todo = await this.repository.findById(userId, id);
-    if (!todo) throw new NotFoundError('Todo');
+    if (!todo) throw new NotFoundError('todo.not_found');
     return todo;
   }
 
@@ -143,6 +143,6 @@ export class TodoService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('Todo');
+    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('todo.not_found');
   }
 }

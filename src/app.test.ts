@@ -39,7 +39,7 @@ describe('todo API', () => {
   it('GET /todos/:id returns 404 for unknown id', async () => {
     const res = await api({ method: 'GET', url: '/todos/nope' });
     expect(res.statusCode).toBe(404);
-    expect(res.json()).toEqual({ error: 'Todo not found' });
+    expect(res.json()).toEqual({ error: 'Todo not found', code: 'todo.not_found' });
   });
 
   it('PATCH /todos/:id updates a todo', async () => {

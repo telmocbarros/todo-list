@@ -53,7 +53,7 @@ export class UserService {
   async verifyEmail(token: string): Promise<void> {
     const userId = await this.tokens.consume('verify', token);
     const user = userId && (await this.repository.findById(userId));
-    if (!user) throw new ValidationError('This link is invalid or has expired');
+    if (!user) throw new ValidationError('auth.link_invalid');
     if (user.emailVerifiedAt) return;
 
     const now = new Date().toISOString();
@@ -69,7 +69,7 @@ export class UserService {
 
   async get(id: string): Promise<TPublicUser> {
     const user = await this.repository.findById(id);
-    if (!user) throw new NotFoundError('User');
+    if (!user) throw new NotFoundError('user.not_found');
     return toPublicUser(user);
   }
 }

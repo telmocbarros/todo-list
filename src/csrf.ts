@@ -34,12 +34,12 @@ export const createCrossSiteWriteGuard = (allowedOrigins: readonly string[] = []
     if (fetchSite !== undefined) {
       // `none` means the user started the request directly, such as from the address bar or a bookmark
       if (fetchSite === 'same-origin' || fetchSite === 'none') return;
-      throw new ForbiddenError('Cross-site request blocked');
+      throw new ForbiddenError('request.cross_site');
     }
 
     // Older browsers send Origin but not Sec-Fetch-Site: it must be this server's own origin
     if (originHeader === undefined) return;
     const ownOrigin = toOrigin(`${req.protocol}://${req.host}`);
-    if (!origin || origin !== ownOrigin) throw new ForbiddenError('Cross-site request blocked');
+    if (!origin || origin !== ownOrigin) throw new ForbiddenError('request.cross_site');
   };
 };

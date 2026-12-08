@@ -74,7 +74,7 @@ describe('password reset API', () => {
       await reset(token);
       const reused = await reset(token, 'yet another passphrase');
       expect(reused.statusCode).toBe(400);
-      expect(reused.json()).toEqual({ error: 'This link is invalid or has expired' });
+      expect(reused.json()).toEqual({ error: 'This link is invalid or has expired', code: 'auth.link_invalid' });
       expect((await reset('A'.repeat(43))).statusCode).toBe(400);
     });
 

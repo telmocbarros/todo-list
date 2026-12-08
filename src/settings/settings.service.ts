@@ -17,7 +17,7 @@ const canonicalTimeZone = (timeZone: string): string => {
       // A RangeError for an unknown zone; reported below
     }
   }
-  throw new ValidationError(`Unknown time zone: ${timeZone}`);
+  throw new ValidationError('settings.unknown_time_zone', { timeZone });
 };
 
 /** Each user's display settings. Users who never changed anything get the defaults, without a stored row. */

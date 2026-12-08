@@ -67,13 +67,13 @@ describe('input validation limits', () => {
     it('rejects more than 50 label ids at the schema, before any label lookup', async () => {
       const res = await createTodo({ title: 'a', labelIds: Array.from({ length: 51 }, (_, i) => `id-${i}`) });
       expect(res.statusCode).toBe(400);
-      expect(res.json().message).toMatch(/50 items/);
+      expect(res.json().error).toMatch(/50 items/);
     });
 
     it('rejects absurdly long label ids at the schema', async () => {
       const res = await createTodo({ title: 'a', labelIds: ['x'.repeat(65)] });
       expect(res.statusCode).toBe(400);
-      expect(res.json().message).toMatch(/64 characters/);
+      expect(res.json().error).toMatch(/64 characters/);
     });
   });
 

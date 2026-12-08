@@ -13,14 +13,7 @@ import { createCrossSiteWriteGuard } from './csrf.js';
 import { AccountEmails } from './email/account-emails.js';
 import { type IEmailSender, sendInBackground } from './email/email-sender.js';
 import { runPeriodically } from './jobs/run-periodically.js';
-import {
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-  TooManyRequestsError,
-  UnauthorizedError,
-  ValidationError,
-} from './errors.js';
+import { setUpErrorResponses } from './error-handler.js';
 import { LIMITS } from './input.js';
 import { registerLabelRoutes } from './labels/label.controller.js';
 import { setUpRateLimits } from './rate-limit/rate-limit.js';
@@ -35,15 +28,6 @@ import { TodoService } from './todos/todo.service.js';
 import { registerUserRoutes } from './users/user.controller.js';
 import type { IUserRepository } from './users/user.repository.js';
 import { UserService } from './users/user.service.js';
-
-const statusByError = [
-  [NotFoundError, 404],
-  [ValidationError, 400],
-  [UnauthorizedError, 401],
-  [ForbiddenError, 403],
-  [ConflictError, 409],
-  [TooManyRequestsError, 429],
-] as const;
 
 export interface IAppDependencies {
   todoRepository: ITodoRepository;
@@ -91,11 +75,7 @@ export const buildApp = (
 ): FastifyInstance => {
   const app = Fastify({ logger: true, trustProxy, bodyLimit: LIMITS.bodyBytes, ...(https && { https }) });
 
-  app.setErrorHandler((error, _req, reply) => {
-    const match = statusByError.find(([type]) => error instanceof type);
-    if (match) return reply.code(match[1]).send({ error: (error as Error).message });
-    return reply.send(error);
-  });
+  setUpErrorResponses(app);
 
   app.addHook('onRequest', createCrossSiteWriteGuard(allowedOrigins));
   app.register(cookie);

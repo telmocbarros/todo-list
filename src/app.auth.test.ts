@@ -120,7 +120,7 @@ describe('auth API', () => {
       await verify(token);
       const reused = await verify(token);
       expect(reused.statusCode).toBe(400);
-      expect(reused.json()).toEqual({ error: 'This link is invalid or has expired' });
+      expect(reused.json()).toEqual({ error: 'This link is invalid or has expired', code: 'auth.link_invalid' });
       expect((await verify('A'.repeat(43))).statusCode).toBe(400);
     });
 
@@ -185,7 +185,7 @@ describe('auth API', () => {
       const unknown = await post('/auth/login', { email: 'nobody@example.com', password: signup.password });
       expect(wrong.statusCode).toBe(401);
       expect(unknown.statusCode).toBe(401);
-      expect(wrong.json()).toEqual({ error: 'Invalid email or password' });
+      expect(wrong.json()).toEqual({ error: 'Invalid email or password', code: 'auth.invalid_credentials' });
       expect(unknown.json()).toEqual(wrong.json());
       expect(sessionCookie(wrong)).toBeUndefined();
     });
@@ -197,12 +197,13 @@ describe('auth API', () => {
       expect(right.statusCode).toBe(403);
       expect(right.json()).toEqual({
         error: 'Email not verified: follow the link we sent you, or ask for a new one',
+        code: 'auth.email_not_verified',
       });
       expect(sessionCookie(right)).toBeUndefined();
 
       const wrong = await post('/auth/login', { email: 'new@example.com', password: 'wrong password!' });
       expect(wrong.statusCode).toBe(401);
-      expect(wrong.json()).toEqual({ error: 'Invalid email or password' });
+      expect(wrong.json()).toEqual({ error: 'Invalid email or password', code: 'auth.invalid_credentials' });
     });
 
     it('rejects a password over 128 characters before hashing it (400)', async () => {
@@ -223,7 +224,7 @@ describe('auth API', () => {
     it('returns 401 without a session cookie', async () => {
       const res = await me();
       expect(res.statusCode).toBe(401);
-      expect(res.json()).toEqual({ error: 'Authentication required' });
+      expect(res.json()).toEqual({ error: 'Authentication required', code: 'auth.required' });
     });
 
     it('returns 401 for a made-up session token', async () => {

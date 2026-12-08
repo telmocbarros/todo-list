@@ -22,7 +22,7 @@ describe('CSRF: cross-site writes are blocked', () => {
   const write = (headers: Record<string, string>, method: 'POST' | 'PATCH' | 'DELETE' = 'POST', url = '/auth/logout') =>
     app.inject({ method, url, headers, ...(method !== 'DELETE' && { payload: {} }) });
 
-  const blocked = { error: 'Cross-site request blocked' };
+  const blocked = { error: 'Cross-site request blocked', code: 'request.cross_site' };
 
   it('rejects a write the browser marks as cross-site (403), before the route runs', async () => {
     await start();

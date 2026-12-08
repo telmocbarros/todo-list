@@ -18,7 +18,7 @@ export class LabelService {
 
   private async assertNameAvailable(userId: string, name: string, ownId?: string): Promise<void> {
     const existing = await this.repository.findByName(userId, name);
-    if (existing && existing.id !== ownId) throw new ConflictError(`Label "${name}" already exists`);
+    if (existing && existing.id !== ownId) throw new ConflictError('label.name_taken', { name });
   }
 
   list(userId: string): Promise<LabelModel[]> {
@@ -27,7 +27,7 @@ export class LabelService {
 
   async get(userId: string, id: string): Promise<LabelModel> {
     const label = await this.repository.findById(userId, id);
-    if (!label) throw new NotFoundError('Label');
+    if (!label) throw new NotFoundError('label.not_found');
     return label;
   }
 
@@ -45,7 +45,7 @@ export class LabelService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('Label');
+    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('label.not_found');
     await this.todos.removeLabel(userId, id);
   }
 }

@@ -17,9 +17,6 @@ const ABSOLUTE_TIMEOUT_MS = 30 * DAY_MS;
 /** The idle deadline is only rewritten when it would move by more than this, to avoid a write per request. */
 const REFRESH_INTERVAL_MS = HOUR_MS;
 
-const INVALID_CREDENTIALS = 'Invalid email or password';
-const EMAIL_NOT_VERIFIED = 'Email not verified: follow the link we sent you, or ask for a new one';
-
 /** Sessions are stored by a hash of their token, so a leaked database cannot be used to sign in. */
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -53,9 +50,9 @@ export class AuthService {
     const user = await this.users.findByEmail(cleanText(email).toLowerCase());
     const passwordHash = user?.passwordHash ?? (await this.dummyHash);
     const valid = await this.hasher.verify(passwordHash, password);
-    if (!user || !valid) throw new UnauthorizedError(INVALID_CREDENTIALS);
+    if (!user || !valid) throw new UnauthorizedError('auth.invalid_credentials');
     // Only checked after the password, so it is only ever told to someone who already knows it
-    if (!user.emailVerifiedAt) throw new ForbiddenError(EMAIL_NOT_VERIFIED);
+    if (!user.emailVerifiedAt) throw new ForbiddenError('auth.email_not_verified');
 
     const token = randomBytes(32).toString('base64url');
     const createdAt = this.now().getTime();

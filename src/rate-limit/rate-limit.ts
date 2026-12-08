@@ -19,8 +19,6 @@ export type TRateLimitedRoute = keyof typeof RATE_LIMITS;
 export type TRateLimitRouteOptions = Pick<RouteShorthandOptions, 'config' | 'onRequest'>;
 type TRateLimitRoutes = Record<TRateLimitedRoute, TRateLimitRouteOptions>;
 
-const TOO_MANY_REQUESTS = 'Too many requests, try again later';
-
 const forEachRoute = (build: (route: TRateLimitedRoute) => TRateLimitRouteOptions): TRateLimitRoutes => {
   const options = {} as TRateLimitRoutes;
   for (const route of Object.keys(RATE_LIMITS) as TRateLimitedRoute[]) options[route] = build(route);
@@ -37,7 +35,7 @@ export const setUpRateLimits = (app: FastifyInstance, kind: TRateLimiterKind): T
     app.register(rateLimitPlugin, {
       global: false,
       // The plugin sets Retry-After, then throws this, so our error handler formats it like every other error
-      errorResponseBuilder: () => new TooManyRequestsError(TOO_MANY_REQUESTS),
+      errorResponseBuilder: () => new TooManyRequestsError('request.rate_limited'),
     });
     return forEachRoute((route) => {
       const { max, windowMs } = RATE_LIMITS[route];
@@ -60,7 +58,7 @@ export const setUpRateLimits = (app: FastifyInstance, kind: TRateLimiterKind): T
       const { allowed, retryAfterMs } = limiter.hit(req.ip);
       if (!allowed) {
         reply.header('retry-after', Math.ceil(retryAfterMs / 1000));
-        throw new TooManyRequestsError(TOO_MANY_REQUESTS);
+        throw new TooManyRequestsError('request.rate_limited');
       }
     };
     return { onRequest };

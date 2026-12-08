@@ -36,7 +36,7 @@ describe.each(RATE_LIMITERS)('rate limiting (%s limiter)', (rateLimiter) => {
 
   const expectTooMany = (res: Awaited<ReturnType<typeof login>>, maxWaitSeconds: number) => {
     expect(res.statusCode).toBe(429);
-    expect(res.json()).toEqual({ error: 'Too many requests, try again later' });
+    expect(res.json()).toEqual({ error: 'Too many requests, try again later', code: 'request.rate_limited' });
     const retryAfter = Number(res.headers['retry-after']);
     expect(retryAfter).toBeGreaterThan(0);
     expect(retryAfter).toBeLessThanOrEqual(maxWaitSeconds);

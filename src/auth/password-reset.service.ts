@@ -27,7 +27,7 @@ export class PasswordResetService {
     // The token is checked before hashing, so a made-up token cannot make the server run argon2
     const userId = await this.tokens.consume('reset', token);
     const user = userId && (await this.users.findById(userId));
-    if (!user) throw new ValidationError('This link is invalid or has expired');
+    if (!user) throw new ValidationError('auth.link_invalid');
 
     const now = new Date().toISOString();
     await this.users.save({

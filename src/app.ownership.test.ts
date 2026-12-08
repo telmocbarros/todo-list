@@ -38,7 +38,7 @@ describe('ownership: users only ever see and change their own data', () => {
     ] as const)('%s %s returns 401', async (method, url) => {
       const res = await app.inject({ method, url, ...(method === 'POST' || method === 'PATCH' ? { payload: {} } : {}) });
       expect(res.statusCode).toBe(401);
-      expect(res.json()).toEqual({ error: 'Authentication required' });
+      expect(res.json()).toEqual({ error: 'Authentication required', code: 'auth.required' });
     });
 
     it('checks the session before validating the body, so anonymous callers learn nothing about the API', async () => {

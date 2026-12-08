@@ -22,13 +22,13 @@ declare module 'fastify' {
 export const createRequireUser = (auth: AuthService): onRequestAsyncHookHandler => async (req) => {
   const token = req.cookies[SESSION_COOKIE];
   const user = token ? await auth.authenticate(token) : undefined;
-  if (!user) throw new UnauthorizedError('Authentication required');
+  if (!user) throw new UnauthorizedError('auth.required');
   req.user = user;
 };
 
 /** The user set by `requireUser`. Controllers pass `currentUser(req).id` to services, never the request. */
 export const currentUser = (req: FastifyRequest): TPublicUser => {
-  if (!req.user) throw new UnauthorizedError('Authentication required');
+  if (!req.user) throw new UnauthorizedError('auth.required');
   return req.user;
 };
 
