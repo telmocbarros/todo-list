@@ -182,7 +182,10 @@ Separate from the history view. History is what the user reads; this is for audi
   - One event per change (`completed` or `reopened` wins over `updated`); an update that changes nothing records none.
 - [x] An injected audit service, so `TodoService` does not grow to hold this.
 - [x] `GET /todos/:id/events`, user-scoped like everything else. Oldest first, paged as `{ items, nextCursor }` with `?limit=` and `?cursor=` like the history, and still readable after the todo is deleted.
-- [ ] Record the labels removed from todos when a label is deleted; that change does not go through `TodoService` and leaves no event.
+- [x] Deleting a label records an `updated` event on every todo that loses it, through a rudimentary outbox.
+  - The deletion and an `outbox` message are saved in one transaction. A worker, run at startup and every 5 seconds, takes each message and in its own transaction detaches the label, stores the events and removes the message. A failed message is logged and retried.
+  - `todo_labels.label_id` is therefore no longer a foreign key; reads join `labels`, so a deleted label is never shown.
+  - The events are dated at the deletion, but snapshot the todo as it is when the worker runs. The todo's `updatedAt` is left as it was.
 
 ---
 
@@ -190,6 +193,7 @@ Separate from the history view. History is what the user reads; this is for audi
 
 Not features, but the difference between code that works and an app that can be run daily.
 
+- [ ] Concurrent write transactions fail with `database is locked` on a file database (19 of 20 simultaneous saves). Serialize writes, or similar.
 - [ ] Linter and formatter (the project has neither), with an `npm run lint` script.
 - [ ] CI running typecheck, lint and tests on push and pull requests.
 - [x] `GET /health` for liveness.
