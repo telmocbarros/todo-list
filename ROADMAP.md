@@ -193,7 +193,7 @@ Separate from the history view. History is what the user reads; this is for audi
 
 Not features, but the difference between code that works and an app that can be run daily.
 
-- [ ] Concurrent write transactions fail with `database is locked` on a file database (19 of 20 simultaneous saves). Serialize writes, or similar.
+- [x] Simultaneous writes on a file database failed with `database is locked` (19 of 20 saves at once). The client now runs one statement or transaction at a time (`src/db/serialize.ts`), which costs little because SQLite has one writer and the driver runs statements synchronously.
 - [ ] Linter and formatter (the project has neither), with an `npm run lint` script.
 - [ ] CI running typecheck, lint and tests on push and pull requests.
 - [x] `GET /health` for liveness.
