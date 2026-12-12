@@ -5,6 +5,7 @@ import { createClient } from '@libsql/client';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import * as schema from './schema.js';
+import { serialize } from './serialize.js';
 
 export type TDatabase = LibSQLDatabase<typeof schema>;
 
@@ -18,7 +19,7 @@ export const createDatabase = async (path: string): Promise<{ db: TDatabase; clo
   const client = createClient({ url: path === ':memory:' ? ':memory:' : `file:${path}` });
   await client.execute('PRAGMA foreign_keys = ON');
 
-  const db = drizzle(client, { schema });
+  const db = drizzle(serialize(client), { schema });
   await migrate(db, { migrationsFolder });
 
   return { db, close: () => client.close() };

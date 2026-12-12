@@ -54,6 +54,48 @@ describe('createDatabase', () => {
     second.close();
   });
 
+  it('handles simultaneous writes on a file database, instead of failing with "database is locked"', async () => {
+    const { db, close } = await createDatabase(join(dir, 'busy.db'));
+    const ada = await createTestUser(new UserRepository(db), 'ada');
+    const todos = new TodoRepository(db);
+    const labels = new LabelRepository(db);
+    const sessions = new SessionRepository(db);
+
+    // Transactions (todos), single statements (labels, sessions) and reads, all started at once
+    const work = Array.from({ length: 20 }, (_, i) => [
+      todos.save(ada, todo({ id: `t${i}` })),
+      labels.save(ada, { id: `l${i}`, name: `label ${i}`, color: '#000000' }),
+      sessions.save({
+        id: `s${i}`,
+        userId: ada,
+        createdAt: '2030-01-01T00:00:00.000Z',
+        expiresAt: '2030-01-08T00:00:00.000Z',
+      }),
+      todos.findMany(ada, { status: 'active' }),
+    ]).flat();
+
+    await expect(Promise.all(work)).resolves.toBeDefined();
+    expect(await todos.findMany(ada, { status: 'active' })).toHaveLength(20);
+    expect(await labels.findAll(ada)).toHaveLength(20);
+    close();
+  });
+
+  it('rolls a failed transaction back without blocking the ones after it', async () => {
+    const { db, close } = await createDatabase(join(dir, 'rollback.db'));
+    const ada = await createTestUser(new UserRepository(db), 'ada');
+    const todos = new TodoRepository(db);
+
+    const [failed, saved] = await Promise.allSettled([
+      todos.save(ada, todo({ id: 'bad', labelIds: ['missing'] })),
+      todos.save(ada, todo({ id: 'good' })),
+    ]);
+
+    expect(failed.status).toBe('rejected');
+    expect(saved.status).toBe('fulfilled');
+    expect(await todos.findById(ada, 'bad')).toBeUndefined();
+    close();
+  });
+
   it('enforces foreign keys: a todo cannot reference a missing label', async () => {
     const { db, close } = await createDatabase(':memory:');
     const ada = await createTestUser(new UserRepository(db), 'ada');
