@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ILabelRepository } from '../labels/label.repository.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
@@ -132,16 +132,13 @@ describe('ITodoRepository', () => {
     expect(await todos.delete(ada, todo.id)).toBe(false);
   });
 
-  it('removes a label from every todo of the owner that has it', async () => {
+  it('leaves a deleted label out of every read, even before it is detached', async () => {
     await addLabel('l1');
     await addLabel('l2');
     const a = await todos.save(ada, buildTodo({ labelIds: ['l1', 'l2'] }));
-    const b = await todos.save(ada, buildTodo({ labelIds: ['l2'] }));
-    const c = await todos.save(ada, buildTodo());
-    await todos.removeLabel(ada, 'l2');
+    await labels.delete(ada, 'l2');
     expect((await todos.findById(ada, a.id))?.labelIds).toEqual(['l1']);
-    expect((await todos.findById(ada, b.id))?.labelIds).toEqual([]);
-    expect((await todos.findById(ada, c.id))?.labelIds).toEqual([]);
+    expect((await active(ada))[0]?.labelIds).toEqual(['l1']);
   });
 
   it('does not expose the owner in the returned todo', async () => {
@@ -173,11 +170,16 @@ describe('ITodoRepository', () => {
       expect(await todos.findById(bob, mine.id)).toBeUndefined();
     });
 
-    it("leaves other users' todos alone when removing a label", async () => {
-      await addLabel('shared-id', ada);
-      const mine = await todos.save(ada, buildTodo({ labelIds: ['shared-id'] }));
-      await todos.removeLabel(bob, 'shared-id');
-      expect((await todos.findById(ada, mine.id))?.labelIds).toEqual(['shared-id']);
+    it("detaches nothing from other users' todos", async () => {
+      await addLabel('l1', ada);
+      const mine = await todos.save(ada, buildTodo({ labelIds: ['l1'] }));
+      const record = vi.fn();
+      await todos.detachLabel(
+        { id: 'm1', userId: bob, type: 'label.deleted', payload: { labelId: 'l1' }, createdAt: mine.createdAt },
+        record,
+      );
+      expect(record).not.toHaveBeenCalled();
+      expect((await todos.findById(ada, mine.id))?.labelIds).toEqual(['l1']);
     });
   });
 });

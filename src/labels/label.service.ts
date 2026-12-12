@@ -1,20 +1,27 @@
 import { randomUUID } from 'node:crypto';
 import { ConflictError, NotFoundError } from '../errors.js';
 import { cleanText } from '../input.js';
-import type { ITodoRepository } from '../todos/todo.repository.js';
 import type { CreateLabelDTO, UpdateLabelDTO } from './label.dto.js';
 import type { LabelModel } from './label.model.js';
 import type { ILabelRepository } from './label.repository.js';
+
+export interface ILabelServiceOptions {
+  now?: () => Date;
+}
 
 /**
  * Every method acts on behalf of one user, `userId`. Names are unique per user, and another user's
  * label is reported as not found, so the API never reveals which ids exist.
  */
 export class LabelService {
+  private readonly now: () => Date;
+
   constructor(
     private readonly repository: ILabelRepository,
-    private readonly todos: ITodoRepository,
-  ) {}
+    { now = () => new Date() }: ILabelServiceOptions = {},
+  ) {
+    this.now = now;
+  }
 
   private async assertNameAvailable(userId: string, name: string, ownId?: string): Promise<void> {
     const existing = await this.repository.findByName(userId, name);
@@ -44,8 +51,18 @@ export class LabelService {
     return this.repository.save(userId, { ...existing, ...patch, ...(name !== undefined && { name }) });
   }
 
+  /**
+   * The label disappears at once. Detaching it from todos, and recording that in their audit trails,
+   * is left to the outbox worker, so deleting stays quick however many todos had it.
+   */
   async remove(userId: string, id: string): Promise<void> {
-    if (!(await this.repository.delete(userId, id))) throw new NotFoundError('label.not_found');
-    await this.todos.removeLabel(userId, id);
+    const deleted = await this.repository.delete(userId, id, {
+      id: randomUUID(),
+      userId,
+      type: 'label.deleted',
+      payload: { labelId: id },
+      createdAt: this.now().toISOString(),
+    });
+    if (!deleted) throw new NotFoundError('label.not_found');
   }
 }

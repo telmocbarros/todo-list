@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { OutboxMessageModel } from '../outbox/outbox.model.js';
+import type { IOutboxRepository } from '../outbox/outbox.repository.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
 import type { LabelModel } from './label.model.js';
@@ -8,13 +10,15 @@ const label = (id: string, name = id): LabelModel => ({ id, name, color: '#ff880
 
 describe('ILabelRepository', () => {
   let labels: ILabelRepository;
+  let outbox: IOutboxRepository;
   let ada: string;
   let bob: string;
   let closeDatabase: () => void;
 
   beforeEach(async () => {
-    const { labelRepository, userRepository, close } = await createTestDependencies();
+    const { labelRepository, outboxRepository, userRepository, close } = await createTestDependencies();
     labels = labelRepository;
+    outbox = outboxRepository;
     closeDatabase = close;
     ada = await createTestUser(userRepository, 'ada');
     bob = await createTestUser(userRepository, 'bob');
@@ -52,6 +56,37 @@ describe('ILabelRepository', () => {
     await labels.save(ada, label('1'));
     expect(await labels.delete(ada, '1')).toBe(true);
     expect(await labels.delete(ada, '1')).toBe(false);
+  });
+
+  describe('outbox message of a deletion', () => {
+    const message: OutboxMessageModel = {
+      id: 'm1',
+      userId: 'ada',
+      type: 'label.deleted',
+      payload: { labelId: '1' },
+      createdAt: '2030-01-02T00:00:00.000Z',
+    };
+
+    it('is stored with the deletion', async () => {
+      await labels.save(ada, label('1'));
+      await labels.delete(ada, '1', message);
+      expect(await outbox.findPending(10)).toEqual([message]);
+    });
+
+    it('is not stored when there was no label to delete', async () => {
+      await labels.save(ada, label('1'));
+      expect(await labels.delete(bob, '1', { ...message, userId: bob })).toBe(false);
+      expect(await outbox.findPending(10)).toEqual([]);
+    });
+
+    it('keeps the label when it cannot be stored', async () => {
+      await labels.save(ada, label('1'));
+      await labels.save(ada, label('2'));
+      await labels.delete(ada, '1', message);
+      // The same message id again makes the insert fail
+      await expect(labels.delete(ada, '2', message)).rejects.toThrow();
+      expect(await labels.findById(ada, '2')).toBeDefined();
+    });
   });
 
   describe('ownership', () => {

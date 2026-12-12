@@ -16,6 +16,8 @@ import { runPeriodically } from './jobs/run-periodically.js';
 import { setUpErrorResponses } from './error-handler.js';
 import { LIMITS } from './input.js';
 import { registerLabelRoutes } from './labels/label.controller.js';
+import type { IOutboxRepository } from './outbox/outbox.repository.js';
+import { OutboxService } from './outbox/outbox.service.js';
 import { setUpRateLimits } from './rate-limit/rate-limit.js';
 import { registerSettingsRoutes } from './settings/settings.controller.js';
 import type { ISettingsRepository } from './settings/settings.repository.js';
@@ -39,6 +41,7 @@ export interface IAppDependencies {
   sessionRepository: ISessionRepository;
   emailTokenRepository: IEmailTokenRepository;
   settingsRepository: ISettingsRepository;
+  outboxRepository: IOutboxRepository;
   emailSender: IEmailSender;
 }
 
@@ -55,6 +58,8 @@ export interface IAppOptions {
   appUrl?: string;
   /** How often to delete used and expired email tokens, starting once the app is ready. Off when omitted. */
   cleanupIntervalMs?: number;
+  /** How often to do the work waiting in the outbox, starting once the app is ready. Off when omitted. */
+  outboxIntervalMs?: number;
 }
 
 export const buildApp = (
@@ -66,6 +71,7 @@ export const buildApp = (
     sessionRepository,
     emailTokenRepository,
     settingsRepository,
+    outboxRepository,
     emailSender,
   }: IAppDependencies,
   {
@@ -75,6 +81,7 @@ export const buildApp = (
     rateLimiter = 'plugin',
     appUrl = 'http://localhost:3000',
     cleanupIntervalMs,
+    outboxIntervalMs,
   }: IAppOptions = {},
 ): FastifyInstance => {
   const app = Fastify({ logger: true, trustProxy, bodyLimit: LIMITS.bodyBytes, ...(https && { https }) });
@@ -112,6 +119,26 @@ export const buildApp = (
     app.addHook('onClose', async () => stopCleanup());
   }
 
+  const audit = new TodoAuditService(todoEventRepository, todoRepository);
+  if (outboxIntervalMs) {
+    const outbox = new OutboxService(outboxRepository, todoRepository, audit, (err, { id, type }) =>
+      app.log.error({ err, id, type }, 'Outbox message failed'),
+    );
+    let stopOutbox = () => {};
+    app.addHook('onReady', async () => {
+      stopOutbox = runPeriodically(
+        () => outbox.processPending(),
+        outboxIntervalMs,
+        (err) => app.log.error({ err }, 'Outbox run failed'),
+      );
+    });
+    // Let a run in progress finish before the database is closed
+    app.addHook('onClose', async () => {
+      stopOutbox();
+      await outbox.processPending().catch(() => {});
+    });
+  }
+
   // Routes go in a plugin, so they load after the plugins above; the rate-limit plugin
   // can only attach to routes added once it has loaded
   app.register(async (api) => {
@@ -121,9 +148,8 @@ export const buildApp = (
     registerUserRoutes(api, users, requireUser, rateLimits);
     registerPasswordResetRoutes(api, resets, rateLimits.forgotPassword);
     registerSettingsRoutes(api, new SettingsService(settingsRepository), requireUser);
-    const audit = new TodoAuditService(todoEventRepository, todoRepository);
     registerTodoRoutes(api, new TodoService(todoRepository, labelRepository, audit), audit, requireUser);
-    registerLabelRoutes(api, new LabelService(labelRepository, todoRepository), requireUser);
+    registerLabelRoutes(api, new LabelService(labelRepository), requireUser);
   });
 
   return app;

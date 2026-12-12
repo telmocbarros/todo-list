@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { TDatabase } from '../db/client.js';
-import { todoEvents, todoLabels, todos } from '../db/schema.js';
+import { labels, outbox, todoEvents, todoLabels, todos } from '../db/schema.js';
+import type { OutboxMessageModel } from '../outbox/outbox.model.js';
 import type { TodoEventModel } from './todo-event.model.js';
 import type { TodoModel } from './todo.model.js';
 
@@ -24,10 +25,17 @@ export interface ITodoRepository {
   save(userId: string, todo: TodoModel, event?: TodoEventModel): Promise<TodoModel>;
   /** As `save`; `event` is only stored if a todo was deleted. */
   delete(userId: string, id: string, event?: TodoEventModel): Promise<boolean>;
-  removeLabel(userId: string, labelId: string): Promise<void>;
+  /**
+   * Does the work of a `label.deleted` message, all in one transaction: detaches the label from the
+   * user's todos, stores the event `record` returns for each, and removes the message. Does nothing if
+   * the message is already gone.
+   */
+  detachLabel(message: OutboxMessageModel, record: (todo: TodoModel) => TodoEventModel): Promise<void>;
 }
 
 type TTodoRow = typeof todos.$inferSelect;
+/** The database, or a transaction on it. */
+type TExecutor = Pick<TDatabase, 'select'>;
 
 // The owner stays inside the repository; it is not part of the model the API returns
 const toTodo = ({ userId: _userId, ...row }: TTodoRow, labelIds: string[]): TodoModel => ({ ...row, labelIds });
@@ -65,14 +73,18 @@ export class TodoRepository implements ITodoRepository {
       .limit(limit);
   }
 
-  /** Loads the label ids of the given todos in one query, keeping each todo's label order. */
-  private async withLabels(rows: TTodoRow[]): Promise<TodoModel[]> {
+  /**
+   * Loads the label ids of the given todos in one query, keeping each todo's label order. The join
+   * leaves out deleted labels that are still waiting to be detached.
+   */
+  private async withLabels(rows: TTodoRow[], db: TExecutor = this.db): Promise<TodoModel[]> {
     if (rows.length === 0) return [];
-    const links = await this.db
+    const links = await db
       .select({ todoId: todoLabels.todoId, labelId: todoLabels.labelId })
       .from(todoLabels)
+      .innerJoin(labels, eq(labels.id, todoLabels.labelId))
       .where(inArray(todoLabels.todoId, rows.map((row) => row.id)))
-      .orderBy(sql`rowid`);
+      .orderBy(sql`${todoLabels}.rowid`);
 
     const labelIdsByTodo = new Map<string, string[]>();
     for (const { todoId, labelId } of links) {
@@ -87,12 +99,8 @@ export class TodoRepository implements ITodoRepository {
       .from(todos)
       .where(and(eq(todos.id, id), eq(todos.userId, userId)));
     if (!row) return undefined;
-    const links = await this.db
-      .select({ labelId: todoLabels.labelId })
-      .from(todoLabels)
-      .where(eq(todoLabels.todoId, id))
-      .orderBy(sql`rowid`);
-    return toTodo(row, links.map((link) => link.labelId));
+    const [todo] = await this.withLabels([row]);
+    return todo;
   }
 
   async save(userId: string, todo: TodoModel, event?: TodoEventModel): Promise<TodoModel> {
@@ -106,8 +114,13 @@ export class TodoRepository implements ITodoRepository {
       // Stop before touching its labels too; throwing rolls the transaction back
       if (result.rowsAffected === 0) throw new Error(`Todo ${todo.id} belongs to another user`);
 
-      await tx.delete(todoLabels).where(eq(todoLabels.todoId, todo.id));
+      // Links to deleted labels are left for the outbox worker, which records their removal
+      const existing = tx.select({ id: labels.id }).from(labels);
+      await tx.delete(todoLabels).where(and(eq(todoLabels.todoId, todo.id), inArray(todoLabels.labelId, existing)));
       if (labelIds.length > 0) {
+        // Checked here because `label_id` has no foreign key
+        const found = await tx.select({ id: labels.id }).from(labels).where(inArray(labels.id, labelIds));
+        if (found.length !== labelIds.length) throw new Error(`Todo ${todo.id} refers to a missing label`);
         await tx.insert(todoLabels).values(labelIds.map((labelId) => ({ todoId: todo.id, labelId })));
       }
       if (event) await tx.insert(todoEvents).values({ ...event, userId });
@@ -124,10 +137,28 @@ export class TodoRepository implements ITodoRepository {
     });
   }
 
-  async removeLabel(userId: string, labelId: string): Promise<void> {
-    const ownTodos = this.db.select({ id: todos.id }).from(todos).where(eq(todos.userId, userId));
-    await this.db
-      .delete(todoLabels)
-      .where(and(eq(todoLabels.labelId, labelId), inArray(todoLabels.todoId, ownTodos)));
+  async detachLabel(message: OutboxMessageModel, record: (todo: TodoModel) => TodoEventModel): Promise<void> {
+    const { userId, payload } = message;
+    await this.db.transaction(async (tx) => {
+      const claimed = await tx.delete(outbox).where(eq(outbox.id, message.id));
+      if (claimed.rowsAffected === 0) return;
+
+      const withLabel = tx
+        .select({ id: todoLabels.todoId })
+        .from(todoLabels)
+        .where(eq(todoLabels.labelId, payload.labelId));
+      const rows = await tx
+        .select()
+        .from(todos)
+        .where(and(eq(todos.userId, userId), inArray(todos.id, withLabel)))
+        .orderBy(sql`rowid`);
+      // One at a time: a single statement could exceed SQLite's limit on parameters
+      for (const todo of await this.withLabels(rows, tx)) {
+        await tx.insert(todoEvents).values({ ...record(todo), userId });
+        await tx
+          .delete(todoLabels)
+          .where(and(eq(todoLabels.todoId, todo.id), eq(todoLabels.labelId, payload.labelId)));
+      }
+    });
   }
 }

@@ -6,6 +6,7 @@ import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { ConsoleEmailSender, SmtpEmailSender } from './email/email-sender.js';
 import { LabelRepository } from './labels/label.repository.js';
+import { OutboxRepository } from './outbox/outbox.repository.js';
 import { SettingsRepository } from './settings/settings.repository.js';
 import { TodoEventRepository } from './todos/todo-event.repository.js';
 import { TodoRepository } from './todos/todo.repository.js';
@@ -23,6 +24,7 @@ const app = buildApp(
     sessionRepository: new SessionRepository(db),
     emailTokenRepository: new EmailTokenRepository(db),
     settingsRepository: new SettingsRepository(db),
+    outboxRepository: new OutboxRepository(db),
     // Without SMTP settings, emails (and their links) are printed to the console instead of sent
     emailSender: smtp ? SmtpEmailSender.fromConfig(smtp) : new ConsoleEmailSender(),
   },
@@ -32,6 +34,7 @@ const app = buildApp(
     rateLimiter,
     appUrl,
     cleanupIntervalMs: 60 * 60 * 1000,
+    outboxIntervalMs: 5 * 1000,
     https: tls && { key: readFileSync(tls.keyPath), cert: readFileSync(tls.certPath) },
   },
 );

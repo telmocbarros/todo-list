@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { TDatabase } from '../db/client.js';
-import { labels } from '../db/schema.js';
+import { labels, outbox } from '../db/schema.js';
+import type { OutboxMessageModel } from '../outbox/outbox.model.js';
 import type { LabelModel } from './label.model.js';
 
 /** Every method is scoped to one owner: a user can never see or change another user's labels. */
@@ -9,7 +10,11 @@ export interface ILabelRepository {
   findById(userId: string, id: string): Promise<LabelModel | undefined>;
   findByName(userId: string, name: string): Promise<LabelModel | undefined>;
   save(userId: string, label: LabelModel): Promise<LabelModel>;
-  delete(userId: string, id: string): Promise<boolean>;
+  /**
+   * Deletes the label, so reads stop showing it. `message` is the work still to do on the todos that had
+   * it, stored with the deletion or not at all, and only if a label was deleted.
+   */
+  delete(userId: string, id: string, message?: OutboxMessageModel): Promise<boolean>;
 }
 
 type TLabelRow = typeof labels.$inferSelect;
@@ -52,8 +57,12 @@ export class LabelRepository implements ILabelRepository {
     return toLabel(saved);
   }
 
-  async delete(userId: string, id: string): Promise<boolean> {
-    const result = await this.db.delete(labels).where(and(eq(labels.id, id), eq(labels.userId, userId)));
-    return result.rowsAffected > 0;
+  async delete(userId: string, id: string, message?: OutboxMessageModel): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const result = await tx.delete(labels).where(and(eq(labels.id, id), eq(labels.userId, userId)));
+      const deleted = result.rowsAffected > 0;
+      if (deleted && message) await tx.insert(outbox).values(message);
+      return deleted;
+    });
   }
 }

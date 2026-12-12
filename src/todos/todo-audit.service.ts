@@ -57,6 +57,11 @@ export class TodoAuditService {
     return event(type, after, after.updatedAt);
   }
 
+  /** A todo losing a label because the label was deleted. The todo's own `updatedAt` does not change. */
+  labelRemoved(todo: TodoModel, labelId: string, at: string): TodoEventModel {
+    return event('updated', { ...todo, labelIds: todo.labelIds.filter((id) => id !== labelId) }, at);
+  }
+
   deleted(todo: TodoModel, at: string): TodoEventModel {
     return event('deleted', todo, at);
   }

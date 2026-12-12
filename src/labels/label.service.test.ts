@@ -19,7 +19,7 @@ describe('LabelService', () => {
     const { todoRepository, todoEventRepository, labelRepository, userRepository, close } =
       await createTestDependencies();
     closeDatabase = close;
-    service = new LabelService(labelRepository, todoRepository);
+    service = new LabelService(labelRepository);
     const audit = new TodoAuditService(todoEventRepository, todoRepository);
     todos = new TodoService(todoRepository, labelRepository, audit);
     ada = await createTestUser(userRepository, 'ada');

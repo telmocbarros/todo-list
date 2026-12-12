@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { TEmailTokenType } from '../auth/email-token.model.js';
+import type { OutboxMessageModel } from '../outbox/outbox.model.js';
 import type { TDateFormat, TLanguage, TTimeFormat } from '../settings/settings.model.js';
 import type { TPriority } from '../todos/priority.js';
 import type { TodoEventModel, TTodoEventType } from '../todos/todo-event.model.js';
@@ -94,12 +95,24 @@ export const todoLabels = sqliteTable(
     todoId: text('todo_id')
       .notNull()
       .references(() => todos.id, { onDelete: 'cascade' }),
-    labelId: text('label_id')
-      .notNull()
-      .references(() => labels.id, { onDelete: 'cascade' }),
+    // Deliberately not a foreign key: a deleted label's links stay until the outbox worker detaches
+    // them and records it. Reads join `labels`, so they never show such a link
+    labelId: text('label_id').notNull(),
   },
-  (table) => [primaryKey({ columns: [table.todoId, table.labelId] })],
+  (table) => [
+    primaryKey({ columns: [table.todoId, table.labelId] }),
+    index('todo_labels_label_idx').on(table.labelId),
+  ],
 );
+
+/** Pending background work; see `OutboxMessageModel`. */
+export const outbox = sqliteTable('outbox', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  type: text('type').$type<OutboxMessageModel['type']>().notNull(),
+  payload: text('payload', { mode: 'json' }).$type<OutboxMessageModel['payload']>().notNull(),
+  createdAt: text('created_at').notNull(),
+});
 
 /** The audit trail: appended to, never updated or deleted. */
 export const todoEvents = sqliteTable(
