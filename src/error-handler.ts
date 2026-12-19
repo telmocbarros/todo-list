@@ -1,14 +1,17 @@
-import type { FastifyError, FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   AppError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
   ServiceUnavailableError,
+  type TErrorCode,
+  type TErrorParams,
   TooManyRequestsError,
   UnauthorizedError,
   ValidationError,
 } from './errors.js';
+import { resolveLanguage, translate } from './i18n.js';
 
 const statusByError = [
   [NotFoundError, 404],
@@ -31,23 +34,36 @@ const REQUEST_CODES: Record<number, string> = {
  * and answered with a generic 500, so internal details never reach the client.
  */
 export const setUpErrorResponses = (app: FastifyInstance): void => {
+  /**
+   * The message of a catalogue code, in the language the request asked for. The answer now depends on
+   * `Accept-Language`, so say which language it is in and let caches know.
+   */
+  const message = (req: FastifyRequest, reply: FastifyReply, code: TErrorCode, params?: TErrorParams): string => {
+    const language = resolveLanguage(req.headers['accept-language']);
+    const vary = reply.getHeader('vary');
+    reply.header('content-language', language);
+    reply.header('vary', [vary, 'Accept-Language'].flat().filter(Boolean).join(', '));
+    return translate(code, params, language);
+  };
+
   app.setErrorHandler((error: FastifyError, req, reply) => {
     const match = statusByError.find(([type]) => error instanceof type);
     if (match && error instanceof AppError) {
-      const { message, code, params } = error as AppError;
-      return reply.code(match[1]).send({ error: message, code, ...(params && { params }) });
+      const { code, params } = error as AppError;
+      return reply.code(match[1]).send({ error: message(req, reply, code, params), code, ...(params && { params }) });
     }
 
     const status = error.statusCode ?? 500;
     if (status >= 400 && status < 500) {
+      // Fastify's own wording, which says what was wrong with the request, stays in English
       return reply.code(status).send({ error: error.message, code: REQUEST_CODES[status] ?? 'request.invalid' });
     }
 
     req.log.error({ err: error }, 'Request failed');
-    return reply.code(500).send({ error: 'Internal server error', code: 'server.error' });
+    return reply.code(500).send({ error: message(req, reply, 'server.error'), code: 'server.error' });
   });
 
-  app.setNotFoundHandler((_req, reply) =>
-    reply.code(404).send({ error: 'Route not found', code: 'request.route_not_found' }),
+  app.setNotFoundHandler((req, reply) =>
+    reply.code(404).send({ error: message(req, reply, 'request.route_not_found'), code: 'request.route_not_found' }),
   );
 };
