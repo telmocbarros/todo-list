@@ -5,6 +5,8 @@ import { RATE_LIMITERS } from './config.js';
 import { createTestDependencies } from './test/dependencies.js';
 import type { TestMailbox } from './test/mailbox.js';
 
+const UI = 'https://app.example.com';
+
 const account = {
   email: 'ada@example.com',
   username: 'ada',
@@ -23,7 +25,7 @@ describe.each(RATE_LIMITERS)('rate limiting (%s limiter)', (rateLimiter) => {
     const { close, ...repositories } = await createTestDependencies();
     closeDatabase = close;
     mailbox = repositories.emailSender;
-    app = buildApp(repositories, { rateLimiter });
+    app = buildApp(repositories, { rateLimiter, allowedOrigins: [UI] });
   });
 
   afterEach(async () => {
@@ -105,9 +107,74 @@ describe.each(RATE_LIMITERS)('rate limiting (%s limiter)', (rateLimiter) => {
     });
   });
 
-  it('leaves other routes unlimited', async () => {
+  it('does not limit other routes below the overall limit', async () => {
     for (let i = 0; i < 30; i++) {
       expect((await app.inject({ method: 'GET', url: '/priorities' })).statusCode).toBe(200);
     }
+  });
+
+  // A blunt cap on any one client, whatever it asks for: nothing here is meant to be hit by real use
+  describe('overall: 600 requests per minute per IP, across all routes', () => {
+    const get = (url: string, remoteAddress = '203.0.113.1') =>
+      app.inject({ method: 'GET', url, remoteAddress, headers: { origin: UI } });
+
+    /** 600 requests, half of them to a route that does not exist, which count like any other. */
+    const useUpTheLimit = async (remoteAddress?: string) => {
+      for (let i = 0; i < 300; i++) {
+        await get('/priorities', remoteAddress);
+        await get('/nowhere', remoteAddress);
+      }
+    };
+
+    it('allows 600 requests and rejects the 601st with 429 and Retry-After', async () => {
+      await useUpTheLimit();
+
+      expectTooMany(await get('/priorities'), 60);
+    });
+
+    it('rejects before anything else runs, so an unauthenticated flood never reaches the session lookup', async () => {
+      await useUpTheLimit();
+
+      const res = await get('/todos');
+
+      expect(res.statusCode).toBe(429);
+    });
+
+    it('counts the requests that have a limit of their own too', async () => {
+      for (let i = 0; i < 600; i++) {
+        await app.inject({
+          method: 'POST',
+          url: '/auth/forgot-password',
+          payload: { email: 'a@b.c' },
+          remoteAddress: '203.0.113.1',
+        });
+      }
+
+      expectTooMany(await get('/priorities'), 60);
+    });
+
+    it('limits each IP separately', async () => {
+      await useUpTheLimit('203.0.113.1');
+
+      expect((await get('/priorities', '198.51.100.7')).statusCode).toBe(200);
+    });
+
+    it('never blocks the health and readiness probes', async () => {
+      await useUpTheLimit();
+
+      expect((await get('/health')).statusCode).toBe(200);
+      expect((await get('/ready')).statusCode).toBe(200);
+      expect((await get('/priorities')).statusCode).toBe(429);
+    });
+
+    it('answers with the security and CORS headers, so a UI can read it', async () => {
+      await useUpTheLimit();
+
+      const { headers } = await get('/priorities');
+
+      expect(headers['access-control-allow-origin']).toBe(UI);
+      expect(headers['x-content-type-options']).toBe('nosniff');
+      expect(headers['cache-control']).toBe('no-store');
+    });
   });
 });
