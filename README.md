@@ -33,8 +33,10 @@ Settings come from environment variables. All are optional.
 | `DATABASE_PATH` | `./data/todo-list.db` | Location of the SQLite file. The folder is created if missing |
 | `TLS_KEY_PATH`, `TLS_CERT_PATH` | unset | Serve HTTPS directly. Set both or neither |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy you control, so the real client address is used |
-| `ALLOWED_ORIGINS` | none | Comma-separated origins, such as `https://app.example.com`, allowed to send writes from another site |
+| `ALLOWED_ORIGINS` | none | Comma-separated origins, such as `https://app.example.com`, that a browser UI may use the API from: they pass the cross-site write check and get CORS headers. Other origins get no CORS headers |
 | `RATE_LIMITER` | `plugin` | `plugin` uses `@fastify/rate-limit`; `custom` uses the project's own sliding-window limiter |
+
+Responses carry security headers (a content security policy that allows nothing, `nosniff`, no framing, `Strict-Transport-Security`) and `Cache-Control: no-store`. A UI served from another origin must be listed in `ALLOWED_ORIGINS` and send requests with credentials. The session cookie is `SameSite=Lax`, so the UI has to be on the same site as the API (for example `app.example.com` and `api.example.com`), not on an unrelated domain.
 
 When a reverse proxy or your hosting platform handles HTTPS (the usual setup), leave the TLS variables unset and the app serves plain HTTP behind it.
 

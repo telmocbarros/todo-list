@@ -198,7 +198,9 @@ Not features, but the difference between code that works and an app that can be 
 - [x] CI (GitHub Actions) running typecheck, lint, tests, build and a check that no migration is missing, on pushes to `main` and pull requests, on Node 22 and 24. It has not run yet: it starts with the first push.
 - [x] `GET /health` for liveness.
 - [x] `GET /ready` for readiness: pings the database and answers 503 if it fails or takes over 2 seconds. Use `/health` for liveness and `/ready` for readiness in the Dockerfile and any orchestrator, so a database problem takes the instance out of rotation without restarting it.
-- [ ] Security headers and CORS with an explicit origin allowlist for the future UI.
+- [x] Security headers and CORS with an explicit origin allowlist for the future UI.
+  - `@fastify/helmet` and `@fastify/cors`; the CORS allowlist is `ALLOWED_ORIGINS`, the same list the CSRF check uses, so an origin is trusted for both or neither. Responses also get `Cache-Control: no-store`.
+  - Limit: sessions are `SameSite=Lax` cookies, so the UI must be on the same site as the API. A UI on an unrelated domain would need `SameSite=None`, which removes the second layer of CSRF protection; decide that when the UI is built.
 - [x] Our own rate limiter next to the plugin, chosen by a config flag: done in phase 1, as a sliding window log. In-memory state is fine because the app runs as a single instance anyway, which SQLite's single writer already requires.
 - [ ] A global rate limit across all routes, beyond the login and signup limits.
 - [x] A multi-stage `Dockerfile`: non-root user, `/data` volume, `DATABASE_PATH` pointing into it, `migrations/` copied in, and a `.dockerignore` excluding `node_modules`, `dist` and `data`.
