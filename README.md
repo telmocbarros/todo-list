@@ -116,6 +116,10 @@ Every todo and label route needs the session cookie and answers `401` without it
 
 `GET /priorities` returns the three fixed levels and their colors: `low` (green), `medium` (yellow) and `high` (red).
 
+### API description
+
+`GET /openapi.json` is public and returns an OpenAPI document generated from the route schemas, so it always matches what the routes accept. Open it in any OpenAPI viewer. There is no built-in browser UI, because the strict security headers forbid the scripts it needs.
+
 ### Health
 
 Both are public. `GET /health` answers `200` while the process is up and never touches the database (liveness). `GET /ready` answers `200` once the database responds, and `503` if it does not (readiness).

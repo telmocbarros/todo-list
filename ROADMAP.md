@@ -208,7 +208,9 @@ Not features, but the difference between code that works and an app that can be 
   - Based on `node:22-bookworm-slim` (glibc) because the libSQL and argon2 native modules ship prebuilt binaries for it. The build leaves test files out of `dist/` (`tsconfig.build.json`). Checked by building and running it: non-root, `/ready` healthy, data kept across a restart, stops in about a second.
   - Not built in CI yet.
 - [ ] Backups streaming the SQLite file to object storage, so losing the volume is not losing the data.
-- [ ] API docs from the route schemas, which already exist, so this is nearly free.
+- [x] API docs from the route schemas, which already exist, so this is nearly free: `GET /openapi.json`.
+  - Only the document, no UI. Serving Swagger UI means a looser policy on its own route (see `src/security.ts`).
+  - Routes have request schemas but few response schemas or summaries, so the document describes inputs better than outputs.
 
 ---
 
