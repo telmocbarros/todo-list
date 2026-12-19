@@ -194,8 +194,8 @@ Separate from the history view. History is what the user reads; this is for audi
 Not features, but the difference between code that works and an app that can be run daily.
 
 - [x] Simultaneous writes on a file database failed with `database is locked` (19 of 20 saves at once). The client now runs one statement or transaction at a time (`src/db/serialize.ts`), which costs little because SQLite has one writer and the driver runs statements synchronously.
-- [ ] Linter and formatter (the project has neither), with an `npm run lint` script.
-- [ ] CI running typecheck, lint and tests on push and pull requests.
+- [x] Linter and formatter: Biome, with `npm run lint` and `npm run format`.
+- [x] CI (GitHub Actions) running typecheck, lint, tests, build and a check that no migration is missing, on pushes to `main` and pull requests, on Node 22 and 24. It has not run yet: it starts with the first push.
 - [x] `GET /health` for liveness.
 - [ ] A readiness check that pings the database.
 - [ ] Security headers and CORS with an explicit origin allowlist for the future UI.

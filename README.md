@@ -145,6 +145,7 @@ A label has a `name` (up to 50 characters, unique among your labels, ignoring ca
 | `npm run dev` | Run with auto-reload |
 | `npm test` | Run the tests once (`npm run test:watch` to watch) |
 | `npm run typecheck` | Type-check without building |
+| `npm run lint` | Check style and imports with Biome (`npm run format` fixes them) |
 | `npm run build` | Compile to `dist/`; `npm start` runs the result |
 | `npm run db:generate` | Generate a SQL migration after changing `src/db/schema.ts` |
 
