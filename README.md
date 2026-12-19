@@ -114,6 +114,10 @@ Every todo and label route needs the session cookie and answers `401` without it
 
 `GET /priorities` returns the three fixed levels and their colors: `low` (green), `medium` (yellow) and `high` (red).
 
+### Health
+
+Both are public. `GET /health` answers `200` while the process is up and never touches the database (liveness). `GET /ready` answers `200` once the database responds, and `503` if it does not (readiness).
+
 ### Labels
 
 | Method | Path | Description |
