@@ -8,8 +8,8 @@ import { ConsoleEmailSender, SmtpEmailSender } from './email/email-sender.js';
 import { LabelRepository } from './labels/label.repository.js';
 import { OutboxRepository } from './outbox/outbox.repository.js';
 import { SettingsRepository } from './settings/settings.repository.js';
-import { TodoEventRepository } from './todos/todo-event.repository.js';
 import { TodoRepository } from './todos/todo.repository.js';
+import { TodoEventRepository } from './todos/todo-event.repository.js';
 import { UserRepository } from './users/user.repository.js';
 
 const { port, databasePath, tls, trustProxy, allowedOrigins, rateLimiter, appUrl, smtp } = loadConfig(process.env);

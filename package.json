@@ -12,6 +12,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate"
@@ -27,6 +29,7 @@
     "nodemailer": "^10.5.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@types/node": "^26.6.5",
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",

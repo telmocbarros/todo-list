@@ -52,8 +52,8 @@ describe('settings API', () => {
 
   it('needs a session (401)', async () => {
     expect((await app.inject({ method: 'GET', url: '/me/settings' })).statusCode).toBe(401);
-    expect((await app.inject({ method: 'PATCH', url: '/me/settings', payload: { timeFormat: '12h' } })).statusCode).toBe(
-      401,
-    );
+    expect(
+      (await app.inject({ method: 'PATCH', url: '/me/settings', payload: { timeFormat: '12h' } })).statusCode,
+    ).toBe(401);
   });
 });

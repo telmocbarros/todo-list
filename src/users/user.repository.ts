@@ -19,18 +19,12 @@ export class UserRepository implements IUserRepository {
   }
 
   async findByEmail(email: string): Promise<UserModel | undefined> {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(sql`lower(${users.email}) = lower(${email})`);
+    const [user] = await this.db.select().from(users).where(sql`lower(${users.email}) = lower(${email})`);
     return user;
   }
 
   async findByUsername(username: string): Promise<UserModel | undefined> {
-    const [user] = await this.db
-      .select()
-      .from(users)
-      .where(sql`lower(${users.username}) = lower(${username})`);
+    const [user] = await this.db.select().from(users).where(sql`lower(${users.username}) = lower(${username})`);
     return user;
   }
 

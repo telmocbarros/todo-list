@@ -1,5 +1,5 @@
-import type { TodoAuditService } from '../todos/todo-audit.service.js';
 import type { ITodoRepository } from '../todos/todo.repository.js';
+import type { TodoAuditService } from '../todos/todo-audit.service.js';
 import type { OutboxMessageModel } from './outbox.model.js';
 import type { IOutboxRepository } from './outbox.repository.js';
 

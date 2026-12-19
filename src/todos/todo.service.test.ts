@@ -3,9 +3,9 @@ import { NotFoundError, ValidationError } from '../errors.js';
 import type { ILabelRepository } from '../labels/label.repository.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
-import { TodoAuditService } from './todo-audit.service.js';
 import type { ITodoRepository } from './todo.repository.js';
 import { TodoService } from './todo.service.js';
+import { TodoAuditService } from './todo-audit.service.js';
 
 describe('TodoService', () => {
   let service: TodoService;
@@ -271,9 +271,9 @@ describe('TodoService', () => {
 
     it('refuses to complete a todo and clear its stamp in one go', async () => {
       const todo = await clocked.create(ada, { title: 'a' });
-      await expect(
-        clocked.update(ada, todo.id, { completed: true, completedAt: null }),
-      ).rejects.toBeInstanceOf(ValidationError);
+      await expect(clocked.update(ada, todo.id, { completed: true, completedAt: null })).rejects.toBeInstanceOf(
+        ValidationError,
+      );
     });
   });
 

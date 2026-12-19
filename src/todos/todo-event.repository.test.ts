@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
-import type { TodoEventModel, TTodoEventType } from './todo-event.model.js';
-import type { ITodoEventRepository } from './todo-event.repository.js';
 import type { TodoModel } from './todo.model.js';
 import type { ITodoRepository } from './todo.repository.js';
+import type { TodoEventModel, TTodoEventType } from './todo-event.model.js';
+import type { ITodoEventRepository } from './todo-event.repository.js';
 
 const todo: TodoModel = {
   id: 't1',

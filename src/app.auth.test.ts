@@ -2,8 +2,8 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { signUpAndLogIn as signUpAndLogInAs } from './test/auth.js';
-import type { TestMailbox } from './test/mailbox.js';
 import { createTestDependencies } from './test/dependencies.js';
+import type { TestMailbox } from './test/mailbox.js';
 
 const signup = {
   email: 'ada@example.com',

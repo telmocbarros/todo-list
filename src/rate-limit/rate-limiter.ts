@@ -38,9 +38,10 @@ export class SlidingWindowRateLimiter implements IRateLimiter {
     const now = this.now();
     const recent = this.recentHits(key, now);
 
-    if (recent.length >= this.max) {
+    const [oldest] = recent;
+    if (oldest !== undefined && recent.length >= this.max) {
       // The oldest hit is the next to leave the window and free a slot
-      return { allowed: false, retryAfterMs: recent[0]! + this.windowMs - now };
+      return { allowed: false, retryAfterMs: oldest + this.windowMs - now };
     }
 
     recent.push(now);

@@ -4,7 +4,12 @@ import { createTestUser } from '../test/users.js';
 import type { SettingsModel } from './settings.model.js';
 import type { ISettingsRepository } from './settings.repository.js';
 
-const lisbon: SettingsModel = { language: 'pt-PT', timeZone: 'Europe/Lisbon', dateFormat: 'DD/MM/YYYY', timeFormat: '24h' };
+const lisbon: SettingsModel = {
+  language: 'pt-PT',
+  timeZone: 'Europe/Lisbon',
+  dateFormat: 'DD/MM/YYYY',
+  timeFormat: '24h',
+};
 
 describe('SettingsRepository', () => {
   let settings: ISettingsRepository;

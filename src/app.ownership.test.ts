@@ -36,7 +36,11 @@ describe('ownership: users only ever see and change their own data', () => {
       ['PATCH', '/labels/any-id'],
       ['DELETE', '/labels/any-id'],
     ] as const)('%s %s returns 401', async (method, url) => {
-      const res = await app.inject({ method, url, ...(method === 'POST' || method === 'PATCH' ? { payload: {} } : {}) });
+      const res = await app.inject({
+        method,
+        url,
+        ...(method === 'POST' || method === 'PATCH' ? { payload: {} } : {}),
+      });
       expect(res.statusCode).toBe(401);
       expect(res.json()).toEqual({ error: 'Authentication required', code: 'auth.required' });
     });

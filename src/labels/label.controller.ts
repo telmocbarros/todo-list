@@ -1,6 +1,6 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { currentUser } from '../auth/auth.controller.js';
-import { idParams, type IIdParams } from '../http.js';
+import { type IIdParams, idParams } from '../http.js';
 import { LIMITS, SINGLE_LINE_TEXT } from '../input.js';
 import type { CreateLabelDTO, UpdateLabelDTO } from './label.dto.js';
 import type { LabelService } from './label.service.js';

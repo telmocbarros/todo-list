@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NotFoundError, ValidationError } from '../errors.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
-import { TodoAuditService } from './todo-audit.service.js';
 import { TodoService } from './todo.service.js';
+import { TodoAuditService } from './todo-audit.service.js';
 
 describe('todo audit trail', () => {
   let service: TodoService;

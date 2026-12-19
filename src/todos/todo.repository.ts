@@ -2,8 +2,8 @@ import { and, desc, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { TDatabase } from '../db/client.js';
 import { labels, outbox, todoEvents, todoLabels, todos } from '../db/schema.js';
 import type { OutboxMessageModel } from '../outbox/outbox.model.js';
-import type { TodoEventModel } from './todo-event.model.js';
 import type { TodoModel } from './todo.model.js';
+import type { TodoEventModel } from './todo-event.model.js';
 
 /** Where the previous history page ended: the last todo's `completedAt` and `id`. */
 export interface ITodoCursor {
@@ -83,7 +83,12 @@ export class TodoRepository implements ITodoRepository {
       .select({ todoId: todoLabels.todoId, labelId: todoLabels.labelId })
       .from(todoLabels)
       .innerJoin(labels, eq(labels.id, todoLabels.labelId))
-      .where(inArray(todoLabels.todoId, rows.map((row) => row.id)))
+      .where(
+        inArray(
+          todoLabels.todoId,
+          rows.map((row) => row.id),
+        ),
+      )
       .orderBy(sql`${todoLabels}.rowid`);
 
     const labelIdsByTodo = new Map<string, string[]>();
@@ -155,9 +160,7 @@ export class TodoRepository implements ITodoRepository {
       // One at a time: a single statement could exceed SQLite's limit on parameters
       for (const todo of await this.withLabels(rows, tx)) {
         await tx.insert(todoEvents).values({ ...record(todo), userId });
-        await tx
-          .delete(todoLabels)
-          .where(and(eq(todoLabels.todoId, todo.id), eq(todoLabels.labelId, payload.labelId)));
+        await tx.delete(todoLabels).where(and(eq(todoLabels.todoId, todo.id), eq(todoLabels.labelId, payload.labelId)));
       }
     });
   }

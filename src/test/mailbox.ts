@@ -15,7 +15,9 @@ export class TestMailbox implements IEmailSender {
 
   /** The token in the link of the latest message sent to an address. */
   lastToken(address: string): string {
-    const token = this.to(address).at(-1)?.text.match(/token=([\w-]+)/)?.[1];
+    const token = this.to(address)
+      .at(-1)
+      ?.text.match(/token=([\w-]+)/)?.[1];
     if (!token) throw new Error(`No link with a token was sent to ${address}`);
     return token;
   }

@@ -1,11 +1,11 @@
 import type { FastifyInstance, onRequestAsyncHookHandler } from 'fastify';
 import { currentUser } from '../auth/auth.controller.js';
-import { idParams, type IIdParams } from '../http.js';
+import { type IIdParams, idParams } from '../http.js';
 import { LIMITS, MULTI_LINE_TEXT, SINGLE_LINE_TEXT, TOKEN } from '../input.js';
 import { PRIORITIES } from './priority.js';
-import type { ITodoEventPageQuery, TodoAuditService } from './todo-audit.service.js';
 import type { CreateTodoDTO, UpdateTodoDTO } from './todo.dto.js';
 import type { IHistoryQuery, TodoService } from './todo.service.js';
+import type { ITodoEventPageQuery, TodoAuditService } from './todo-audit.service.js';
 
 const dueDate = { type: ['string', 'null'], format: 'date-time' } as const;
 
@@ -104,12 +104,8 @@ export const registerTodoRoutes = (
     async (req) => service.update(currentUser(req).id, req.params.id, req.body),
   );
 
-  app.delete<{ Params: IIdParams }>(
-    '/todos/:id',
-    { ...signedIn, schema: { params: idParams } },
-    async (req, reply) => {
-      await service.remove(currentUser(req).id, req.params.id);
-      return reply.code(204).send();
-    },
-  );
+  app.delete<{ Params: IIdParams }>('/todos/:id', { ...signedIn, schema: { params: idParams } }, async (req, reply) => {
+    await service.remove(currentUser(req).id, req.params.id);
+    return reply.code(204).send();
+  });
 };

@@ -3,13 +3,12 @@ import { NotFoundError, ValidationError } from '../errors.js';
 import { cleanText, normalizeText } from '../input.js';
 import type { ILabelRepository } from '../labels/label.repository.js';
 import { DEFAULT_PRIORITY } from './priority.js';
-import type { TodoAuditService } from './todo-audit.service.js';
 import type { CreateTodoDTO, UpdateTodoDTO } from './todo.dto.js';
 import type { TodoModel } from './todo.model.js';
 import type { ITodoCursor, ITodoRepository } from './todo.repository.js';
+import type { TodoAuditService } from './todo-audit.service.js';
 
-const normalizeDate = (date: string | null | undefined): string | null =>
-  date ? new Date(date).toISOString() : null;
+const normalizeDate = (date: string | null | undefined): string | null => (date ? new Date(date).toISOString() : null);
 
 export interface ITodoServiceOptions {
   now?: () => Date;

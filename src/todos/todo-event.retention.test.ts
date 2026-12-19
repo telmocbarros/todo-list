@@ -4,9 +4,9 @@ import { createDatabase } from '../db/client.js';
 import { todos, users } from '../db/schema.js';
 import { createTestUser } from '../test/users.js';
 import { UserRepository } from '../users/user.repository.js';
-import { TodoEventRepository } from './todo-event.repository.js';
 import type { TodoModel } from './todo.model.js';
 import { TodoRepository } from './todo.repository.js';
+import { TodoEventRepository } from './todo-event.repository.js';
 
 describe('audit trail retention', () => {
   it("keeps a user's events after the account and its todos are deleted", async () => {

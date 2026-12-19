@@ -25,7 +25,5 @@ export const signUpAndLogIn = async (
 };
 
 /** `app.inject` that always sends the given session cookie, i.e. requests made as that user. */
-export const as =
-  (app: FastifyInstance, session: { sid: string }) =>
-  (options: InjectOptions) =>
-    app.inject({ ...options, cookies: { ...session, ...options.cookies } });
+export const as = (app: FastifyInstance, session: { sid: string }) => (options: InjectOptions) =>
+  app.inject({ ...options, cookies: { ...session, ...options.cookies } });

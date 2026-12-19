@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 import { LabelService } from '../labels/label.service.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
-import { TodoAuditService } from '../todos/todo-audit.service.js';
 import { TodoService } from '../todos/todo.service.js';
+import { TodoAuditService } from '../todos/todo-audit.service.js';
 import type { OutboxMessageModel } from './outbox.model.js';
 import { OutboxService } from './outbox.service.js';
 

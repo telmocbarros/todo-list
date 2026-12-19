@@ -48,7 +48,9 @@ export const setUpRateLimits = (app: FastifyInstance, kind: TRateLimiterKind): T
   ) as Record<TRateLimitedRoute, SlidingWindowRateLimiter>;
 
   // Forget clients that have gone quiet, so memory does not grow with every IP ever seen
-  const sweeper = setInterval(() => Object.values(limiters).forEach((limiter) => limiter.sweep()), MINUTE_MS);
+  const sweeper = setInterval(() => {
+    for (const limiter of Object.values(limiters)) limiter.sweep();
+  }, MINUTE_MS);
   sweeper.unref();
   app.addHook('onClose', async () => clearInterval(sweeper));
 

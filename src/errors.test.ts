@@ -18,7 +18,7 @@ describe('application errors', () => {
   });
 
   it('insert parameter values literally', () => {
-    const error = new ValidationError('settings.unknown_time_zone', { timeZone: "$& {timeZone}" });
+    const error = new ValidationError('settings.unknown_time_zone', { timeZone: '$& {timeZone}' });
 
     expect(error.message).toBe('Unknown time zone: $& {timeZone}');
   });

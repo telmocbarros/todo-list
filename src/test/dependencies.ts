@@ -4,8 +4,8 @@ import { createDatabase } from '../db/client.js';
 import { LabelRepository } from '../labels/label.repository.js';
 import { OutboxRepository } from '../outbox/outbox.repository.js';
 import { SettingsRepository } from '../settings/settings.repository.js';
-import { TodoEventRepository } from '../todos/todo-event.repository.js';
 import { TodoRepository } from '../todos/todo.repository.js';
+import { TodoEventRepository } from '../todos/todo-event.repository.js';
 import { UserRepository } from '../users/user.repository.js';
 import { TestMailbox } from './mailbox.js';
 

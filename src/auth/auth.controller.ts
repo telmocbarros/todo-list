@@ -19,12 +19,14 @@ declare module 'fastify' {
  * Route hook: resolves the session cookie to a user, or rejects the request with 401.
  * Used as `onRequest`, so it runs before the body is validated: anonymous callers learn nothing else.
  */
-export const createRequireUser = (auth: AuthService): onRequestAsyncHookHandler => async (req) => {
-  const token = req.cookies[SESSION_COOKIE];
-  const user = token ? await auth.authenticate(token) : undefined;
-  if (!user) throw new UnauthorizedError('auth.required');
-  req.user = user;
-};
+export const createRequireUser =
+  (auth: AuthService): onRequestAsyncHookHandler =>
+  async (req) => {
+    const token = req.cookies[SESSION_COOKIE];
+    const user = token ? await auth.authenticate(token) : undefined;
+    if (!user) throw new UnauthorizedError('auth.required');
+    req.user = user;
+  };
 
 /** The user set by `requireUser`. Controllers pass `currentUser(req).id` to services, never the request. */
 export const currentUser = (req: FastifyRequest): TPublicUser => {

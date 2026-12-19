@@ -99,10 +99,7 @@ export const todoLabels = sqliteTable(
     // them and records it. Reads join `labels`, so they never show such a link
     labelId: text('label_id').notNull(),
   },
-  (table) => [
-    primaryKey({ columns: [table.todoId, table.labelId] }),
-    index('todo_labels_label_idx').on(table.labelId),
-  ],
+  (table) => [primaryKey({ columns: [table.todoId, table.labelId] }), index('todo_labels_label_idx').on(table.labelId)],
 );
 
 /** Pending background work; see `OutboxMessageModel`. */

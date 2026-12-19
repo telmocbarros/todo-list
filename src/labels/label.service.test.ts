@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, NotFoundError } from '../errors.js';
 import { createTestDependencies } from '../test/dependencies.js';
 import { createTestUser } from '../test/users.js';
-import { TodoAuditService } from '../todos/todo-audit.service.js';
 import { TodoService } from '../todos/todo.service.js';
+import { TodoAuditService } from '../todos/todo-audit.service.js';
 import { LabelService } from './label.service.js';
 
 describe('LabelService', () => {
@@ -48,7 +48,10 @@ describe('LabelService', () => {
 
   it('updates a label, allowing it to keep its own name', async () => {
     const a = await service.create(ada, { name: 'a', color });
-    expect(await service.update(ada, a.id, { name: 'A', color: '#ff0000' })).toMatchObject({ name: 'A', color: '#ff0000' });
+    expect(await service.update(ada, a.id, { name: 'A', color: '#ff0000' })).toMatchObject({
+      name: 'A',
+      color: '#ff0000',
+    });
   });
 
   it('rejects renaming to another label name', async () => {

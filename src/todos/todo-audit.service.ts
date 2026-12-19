@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { NotFoundError, ValidationError } from '../errors.js';
-import type { TodoEventModel, TTodoEventType } from './todo-event.model.js';
-import type { ITodoEventRepository } from './todo-event.repository.js';
 import type { TodoModel } from './todo.model.js';
 import type { ITodoRepository } from './todo.repository.js';
+import type { TodoEventModel, TTodoEventType } from './todo-event.model.js';
+import type { ITodoEventRepository } from './todo-event.repository.js';
 
 const event = (type: TTodoEventType, todo: TodoModel, at: string): TodoEventModel => ({
   id: randomUUID(),

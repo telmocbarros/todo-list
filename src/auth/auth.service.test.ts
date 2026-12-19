@@ -128,7 +128,6 @@ describe('AuthService', () => {
     it('returns undefined for an unknown token', async () => {
       expect(await auth.authenticate('not-a-real-token')).toBeUndefined();
     });
-
   });
 
   describe('timeouts: 7 days idle, 30 days absolute', () => {
