@@ -138,6 +138,8 @@ A label has a `name` (up to 50 characters, unique among your labels, ignoring ca
 
 ### Errors
 
+Every error has the body `{ "error": "…", "code": "todo.not_found", "params": {…} }`. Match on `code`, which is stable; `error` is a message in the language of the `Accept-Language` header (`en`, or `pt-PT`; English by default), and the response says which in `Content-Language`. Validation details for malformed requests stay in English.
+
 | Status | When | Body |
 | --- | --- | --- |
 | `400` | Invalid input, or an unknown label id on a todo | Validation details |

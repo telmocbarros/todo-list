@@ -161,7 +161,9 @@ The two are deliberately not the same thing. Completing a todo sets `completed_a
 - [x] Validate `time_zone` with `Intl.DateTimeFormat`, storing the canonical spelling and refusing bare offsets such as `+01:00` (they ignore daylight saving). Not `Intl.supportedValuesOf('timeZone')`: it omits `UTC` and lags renames such as `Europe/Kyiv`.
 - [x] The API keeps storing and returning UTC, which it already does. The UI formats using these settings.
 - [x] Every error response carries a stable machine-readable code such as `todo.not_found`, plus parameters, with the English messages in `src/errors.ts`.
-- [ ] Translate error messages at the HTTP boundary, from the user's setting or `Accept-Language`. Schema validation messages come from Fastify and have only the generic `request.invalid` code.
+- [x] Translate error messages at the HTTP boundary, from `Accept-Language`: `src/i18n.ts` has the Portuguese (`pt-PT`) messages, typed so a new error code does not compile until it is translated. Answers carry `Content-Language` and `Vary: Accept-Language`; the `code` and `params` never change.
+  - Decided against reading the user's saved `language` setting: it costs a settings lookup on every failed request, and a UI can send the setting as `Accept-Language` itself. Revisit if a client cannot.
+  - Not translated: Fastify's own validation messages (`request.invalid`, `request.too_large`, `request.unsupported_media_type`), which describe the exact fault in English. Clients should show their own text for those codes, or for any code, since the code is the contract.
 
 ---
 
