@@ -206,7 +206,7 @@ Not features, but the difference between code that works and an app that can be 
   - It is a blunt cap on what one client can cost, not fairness between clients: many users behind one IP (an office, a proxy without `TRUST_PROXY`) share it. Change `OVERALL_RATE_LIMIT` in `src/rate-limit/rate-limit.ts` if real traffic needs more.
 - [x] A multi-stage `Dockerfile`: non-root user, `/data` volume, `DATABASE_PATH` pointing into it, `migrations/` copied in, and a `.dockerignore` excluding `node_modules`, `dist` and `data`.
   - Based on `node:22-bookworm-slim` (glibc) because the libSQL and argon2 native modules ship prebuilt binaries for it. The build leaves test files out of `dist/` (`tsconfig.build.json`). Checked by building and running it: non-root, `/ready` healthy, data kept across a restart, stops in about a second.
-  - Not built in CI yet.
+  - CI builds it too: a `docker` job runs `scripts/docker-smoke.sh` (build, `/ready`, non-root, database file kept across a restart, quick stop). It passes locally; like the rest of CI it has not run on GitHub yet.
 - [ ] Backups streaming the SQLite file to object storage, so losing the volume is not losing the data.
 - [x] API docs from the route schemas, which already exist, so this is nearly free: `GET /openapi.json`.
   - Only the document, no UI. Serving Swagger UI means a looser policy on its own route (see `src/security.ts`).
