@@ -18,6 +18,7 @@ const MESSAGES = {
   'settings.unknown_time_zone': 'Unknown time zone: {timeZone}',
   'request.cross_site': 'Cross-site request blocked',
   'request.rate_limited': 'Too many requests, try again later',
+  'server.unavailable': 'Service unavailable',
 } as const;
 
 export type TErrorCode = keyof typeof MESSAGES;
@@ -45,3 +46,5 @@ export class ForbiddenError extends AppError {}
 export class TooManyRequestsError extends AppError {}
 
 export class ConflictError extends AppError {}
+
+export class ServiceUnavailableError extends AppError {}

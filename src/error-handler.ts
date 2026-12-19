@@ -4,6 +4,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  ServiceUnavailableError,
   TooManyRequestsError,
   UnauthorizedError,
   ValidationError,
@@ -16,6 +17,7 @@ const statusByError = [
   [ForbiddenError, 403],
   [ConflictError, 409],
   [TooManyRequestsError, 429],
+  [ServiceUnavailableError, 503],
 ] as const;
 
 /** Codes for requests Fastify itself refuses, by status; any other 4xx is `request.invalid`. */

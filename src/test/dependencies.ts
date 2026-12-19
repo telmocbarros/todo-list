@@ -1,6 +1,7 @@
 import { EmailTokenRepository } from '../auth/email-token.repository.js';
 import { SessionRepository } from '../auth/session.repository.js';
 import { createDatabase } from '../db/client.js';
+import { HealthRepository } from '../health/health.repository.js';
 import { LabelRepository } from '../labels/label.repository.js';
 import { OutboxRepository } from '../outbox/outbox.repository.js';
 import { SettingsRepository } from '../settings/settings.repository.js';
@@ -24,6 +25,7 @@ export const createTestDependencies = async () => {
     emailTokenRepository: new EmailTokenRepository(db),
     settingsRepository: new SettingsRepository(db),
     outboxRepository: new OutboxRepository(db),
+    healthRepository: new HealthRepository(db),
     emailSender: new TestMailbox(),
     close,
   };

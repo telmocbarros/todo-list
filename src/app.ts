@@ -13,6 +13,8 @@ import { createCrossSiteWriteGuard } from './csrf.js';
 import { AccountEmails } from './email/account-emails.js';
 import { type IEmailSender, sendInBackground } from './email/email-sender.js';
 import { setUpErrorResponses } from './error-handler.js';
+import { registerHealthRoutes } from './health/health.controller.js';
+import type { IHealthRepository } from './health/health.repository.js';
 import { LIMITS } from './input.js';
 import { runPeriodically } from './jobs/run-periodically.js';
 import { registerLabelRoutes } from './labels/label.controller.js';
@@ -42,6 +44,7 @@ export interface IAppDependencies {
   emailTokenRepository: IEmailTokenRepository;
   settingsRepository: ISettingsRepository;
   outboxRepository: IOutboxRepository;
+  healthRepository: IHealthRepository;
   emailSender: IEmailSender;
 }
 
@@ -72,6 +75,7 @@ export const buildApp = (
     emailTokenRepository,
     settingsRepository,
     outboxRepository,
+    healthRepository,
     emailSender,
   }: IAppDependencies,
   {
@@ -142,8 +146,7 @@ export const buildApp = (
   // Routes go in a plugin, so they load after the plugins above; the rate-limit plugin
   // can only attach to routes added once it has loaded
   app.register(async (api) => {
-    // Liveness probe for load balancers and orchestrators: public, no database access
-    api.get('/health', async () => ({ status: 'ok' }));
+    registerHealthRoutes(api, healthRepository);
     registerAuthRoutes(api, auth, rateLimits.login);
     registerUserRoutes(api, users, requireUser, rateLimits);
     registerPasswordResetRoutes(api, resets, rateLimits.forgotPassword);
