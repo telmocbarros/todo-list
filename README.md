@@ -157,7 +157,18 @@ Migrations in `migrations/` are applied automatically when the server starts, an
 
 ## Deploying
 
-The database is a single file, so it must live on storage that survives restarts. In a container, mount a persistent volume and point `DATABASE_PATH` into it, for example `/data/todo-list.db`. Run a single instance, since SQLite allows only one writer. Back the file up.
+The database is a single file, so it must live on storage that survives restarts. Run a single instance, since SQLite allows only one writer. Back the file up.
+
+### Docker
+
+```sh
+docker build -t todo-list .
+docker run -d --name todo-list -p 3000:3000 -v todo-data:/data todo-list
+```
+
+The image runs as the unprivileged `node` user and keeps the database at `/data/todo-list.db`, so mount a volume on `/data`. A named volume works as is. A bind-mounted host folder must be writable by uid 1000. Pass any setting from [Configuration](#configuration) with `-e`, such as `-e APP_URL=https://todo.example.com -e TRUST_PROXY=true` behind a reverse proxy.
+
+The container's health check calls `GET /ready` over plain HTTP. If you serve HTTPS from the container itself (`TLS_KEY_PATH` and `TLS_CERT_PATH`), the check has to be changed to match. Behind an orchestrator, use `GET /health` as the liveness probe and `GET /ready` as the readiness probe.
 
 ## More documentation
 
