@@ -23,6 +23,7 @@ import { LabelService } from './labels/label.service.js';
 import type { IOutboxRepository } from './outbox/outbox.repository.js';
 import { OutboxService } from './outbox/outbox.service.js';
 import { setUpRateLimits } from './rate-limit/rate-limit.js';
+import { setUpSecurity } from './security.js';
 import { registerSettingsRoutes } from './settings/settings.controller.js';
 import type { ISettingsRepository } from './settings/settings.repository.js';
 import { SettingsService } from './settings/settings.service.js';
@@ -53,7 +54,7 @@ export interface IAppOptions {
   https?: { key: Buffer; cert: Buffer };
   /** Trust X-Forwarded-* headers from a reverse proxy, so `req.ip` is the real client. */
   trustProxy?: boolean;
-  /** Other origins allowed to send writes, such as a UI on a different domain. */
+  /** Other origins that may use the API from a browser: allowed past the CSRF check, and by CORS. */
   allowedOrigins?: string[];
   /** Which rate limiter guards login and signup: the plugin (default) or our own. */
   rateLimiter?: TRateLimiterKind;
@@ -92,6 +93,7 @@ export const buildApp = (
 
   setUpErrorResponses(app);
 
+  setUpSecurity(app, allowedOrigins);
   app.addHook('onRequest', createCrossSiteWriteGuard(allowedOrigins));
   app.register(cookie);
   const rateLimits = setUpRateLimits(app, rateLimiter);
