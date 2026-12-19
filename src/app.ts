@@ -10,6 +10,7 @@ import { PasswordResetService } from './auth/password-reset.service.js';
 import type { ISessionRepository } from './auth/session.repository.js';
 import type { TRateLimiterKind } from './config.js';
 import { createCrossSiteWriteGuard } from './csrf.js';
+import { setUpApiDocs } from './docs.js';
 import { AccountEmails } from './email/account-emails.js';
 import { type IEmailSender, sendInBackground } from './email/email-sender.js';
 import { setUpErrorResponses } from './error-handler.js';
@@ -97,6 +98,7 @@ export const buildApp = (
   app.addHook('onRequest', createCrossSiteWriteGuard(allowedOrigins));
   app.register(cookie);
   const rateLimits = setUpRateLimits(app, rateLimiter);
+  setUpApiDocs(app);
 
   // Composition root: services and controllers are wired onto the injected repositories
   const hasher = new PasswordHasher();
