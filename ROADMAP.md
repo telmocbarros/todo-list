@@ -202,7 +202,8 @@ Not features, but the difference between code that works and an app that can be 
   - `@fastify/helmet` and `@fastify/cors`; the CORS allowlist is `ALLOWED_ORIGINS`, the same list the CSRF check uses, so an origin is trusted for both or neither. Responses also get `Cache-Control: no-store`.
   - Limit: sessions are `SameSite=Lax` cookies, so the UI must be on the same site as the API. A UI on an unrelated domain would need `SameSite=None`, which removes the second layer of CSRF protection; decide that when the UI is built.
 - [x] Our own rate limiter next to the plugin, chosen by a config flag: done in phase 1, as a sliding window log. In-memory state is fine because the app runs as a single instance anyway, which SQLite's single writer already requires.
-- [ ] A global rate limit across all routes, beyond the login and signup limits.
+- [x] A global rate limit across all routes, beyond the login and signup limits: 600 requests a minute per IP, unknown routes included, with both limiter implementations. `/health` and `/ready` are exempt, so probes always answer. Requests that also have a limit of their own count toward both.
+  - It is a blunt cap on what one client can cost, not fairness between clients: many users behind one IP (an office, a proxy without `TRUST_PROXY`) share it. Change `OVERALL_RATE_LIMIT` in `src/rate-limit/rate-limit.ts` if real traffic needs more.
 - [x] A multi-stage `Dockerfile`: non-root user, `/data` volume, `DATABASE_PATH` pointing into it, `migrations/` copied in, and a `.dockerignore` excluding `node_modules`, `dist` and `data`.
   - Based on `node:22-bookworm-slim` (glibc) because the libSQL and argon2 native modules ship prebuilt binaries for it. The build leaves test files out of `dist/` (`tsconfig.build.json`). Checked by building and running it: non-root, `/ready` healthy, data kept across a restart, stops in about a second.
   - Not built in CI yet.

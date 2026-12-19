@@ -32,7 +32,7 @@ Settings come from environment variables. All are optional.
 | `PORT` | `3000` | Port to listen on |
 | `DATABASE_PATH` | `./data/todo-list.db` | Location of the SQLite file. The folder is created if missing |
 | `TLS_KEY_PATH`, `TLS_CERT_PATH` | unset | Serve HTTPS directly. Set both or neither |
-| `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy you control, so the real client address is used |
+| `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy you control, so the real client address is used. Without it every user shares the proxy's address, and its rate limits |
 | `ALLOWED_ORIGINS` | none | Comma-separated origins, such as `https://app.example.com`, that a browser UI may use the API from: they pass the cross-site write check and get CORS headers. Other origins get no CORS headers |
 | `RATE_LIMITER` | `plugin` | `plugin` uses `@fastify/rate-limit`; `custom` uses the project's own sliding-window limiter |
 
