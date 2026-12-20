@@ -21,7 +21,7 @@ Configuration comes from environment variables, parsed and validated in `src/con
 - `TLS_KEY_PATH` + `TLS_CERT_PATH` — serve HTTPS directly; they must be set together or startup fails. Leave both unset when a reverse proxy or the host terminates TLS (the usual deployment).
 - `TRUST_PROXY=true` — trust `X-Forwarded-*` headers so `req.ip` is the real client. Enable only behind a proxy you control, since otherwise clients can spoof their address.
 - `ALLOWED_ORIGINS` — comma-separated origins for a UI on another origin: allowed past the CSRF check and by CORS (`src/security.ts`).
-- `API_URL` — where the web UI lives (default `http://localhost:3000`), used for the links in emails such as `${API_URL}/verify-email?token=…`.
+- `UI_URL` — where the web UI lives (default `http://localhost:5173`, the dev server of `../todo-list-web`), used for the links in emails such as `${UI_URL}/verify-email?token=…`. Not the API's own address.
 - `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_FROM`, `SMTP_USER` + `SMTP_PASSWORD` — send real email; without `SMTP_HOST`, emails are printed to the console. Port 465 uses TLS from the start; other ports must upgrade with STARTTLS, unless `SMTP_REQUIRE_TLS=false`, which is only for a local mail catcher such as Mailpit (`SMTP_HOST=localhost SMTP_PORT=1025`).
 - `RATE_LIMITER` — `plugin` (default, `@fastify/rate-limit`) or `custom` (our `SlidingWindowRateLimiter`). `src/app.rate-limit.test.ts` runs the same assertions against both, so a limit change must pass for both.
 

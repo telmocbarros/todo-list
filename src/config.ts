@@ -60,10 +60,10 @@ const parseAppUrl = (value: string): string => {
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`API_URL must be a URL such as https://todo.example.com, got "${value}"`);
+    throw new Error(`UI_URL must be a URL such as https://todo.example.com, got "${value}"`);
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error(`API_URL must be an http or https URL, got "${value}"`);
+    throw new Error(`UI_URL must be an http or https URL, got "${value}"`);
   }
   return url.href.replace(/\/+$/, '');
 };
@@ -109,7 +109,8 @@ export const loadConfig = (env: NodeJS.ProcessEnv): IAppConfig => {
       .filter(Boolean)
       .map(parseOrigin),
     rateLimiter: rateLimiter as TRateLimiterKind,
-    appUrl: parseAppUrl(env.API_URL ?? 'http://localhost:3000'),
+    // The web UI's dev server in ../todo-list-web; set it to the real UI address when deployed
+    appUrl: parseAppUrl(env.UI_URL ?? 'http://localhost:5173'),
     smtp: parseSmtp(env),
   };
 };

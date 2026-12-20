@@ -35,6 +35,7 @@ Settings come from environment variables. All are optional. `npm run dev` and `n
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy you control, so the real client address is used. Without it every user shares the proxy's address, and its rate limits |
 | `ALLOWED_ORIGINS` | none | Comma-separated origins, such as `https://app.example.com`, that a browser UI may use the API from: they pass the cross-site write check and get CORS headers. Other origins get no CORS headers |
 | `RATE_LIMITER` | `plugin` | `plugin` uses `@fastify/rate-limit`; `custom` uses the project's own sliding-window limiter |
+| `UI_URL` | `http://localhost:5173` | Where the web UI lives, for the links in emails such as `${UI_URL}/verify-email?token=…`. Not the API's own address |
 
 Responses carry security headers (a content security policy that allows nothing, `nosniff`, no framing, `Strict-Transport-Security`) and `Cache-Control: no-store`. A UI served from another origin must be listed in `ALLOWED_ORIGINS` and send requests with credentials. The session cookie is `SameSite=Lax`, so the UI has to be on the same site as the API (for example `app.example.com` and `api.example.com`), not on an unrelated domain.
 
@@ -174,7 +175,7 @@ docker build -t todo-list .
 docker run -d --name todo-list -p 3000:3000 -v todo-data:/data todo-list
 ```
 
-The image runs as the unprivileged `node` user and keeps the database at `/data/todo-list.db`, so mount a volume on `/data`. A named volume works as is. A bind-mounted host folder must be writable by uid 1000. Pass any setting from [Configuration](#configuration) with `-e`, such as `-e API_URL=https://todo.example.com -e TRUST_PROXY=true` behind a reverse proxy.
+The image runs as the unprivileged `node` user and keeps the database at `/data/todo-list.db`, so mount a volume on `/data`. A named volume works as is. A bind-mounted host folder must be writable by uid 1000. Pass any setting from [Configuration](#configuration) with `-e`, such as `-e UI_URL=https://todo.example.com -e TRUST_PROXY=true` behind a reverse proxy.
 
 The container's health check calls `GET /ready` over plain HTTP. If you serve HTTPS from the container itself (`TLS_KEY_PATH` and `TLS_CERT_PATH`), the check has to be changed to match. Behind an orchestrator, use `GET /health` as the liveness probe and `GET /ready` as the readiness probe.
 

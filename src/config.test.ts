@@ -10,7 +10,7 @@ describe('loadConfig', () => {
       trustProxy: false,
       allowedOrigins: [],
       rateLimiter: 'plugin',
-      appUrl: 'http://localhost:3000',
+      appUrl: 'http://localhost:5173',
       smtp: undefined,
     });
   });
@@ -51,11 +51,11 @@ describe('loadConfig', () => {
     });
   });
 
-  it('reads API_URL for the links in emails, without a trailing slash, and rejects a non-URL', () => {
-    expect(loadConfig({ API_URL: 'https://todo.example.com/' }).appUrl).toBe('https://todo.example.com');
-    expect(loadConfig({ API_URL: 'https://example.com/todo/' }).appUrl).toBe('https://example.com/todo');
-    expect(() => loadConfig({ API_URL: 'todo.example.com' })).toThrow(/API_URL/);
-    expect(() => loadConfig({ API_URL: 'javascript:alert(1)' })).toThrow(/API_URL/);
+  it('reads UI_URL for the links in emails, without a trailing slash, and rejects a non-URL', () => {
+    expect(loadConfig({ UI_URL: 'https://todo.example.com/' }).appUrl).toBe('https://todo.example.com');
+    expect(loadConfig({ UI_URL: 'https://example.com/todo/' }).appUrl).toBe('https://example.com/todo');
+    expect(() => loadConfig({ UI_URL: 'todo.example.com' })).toThrow(/UI_URL/);
+    expect(() => loadConfig({ UI_URL: 'javascript:alert(1)' })).toThrow(/UI_URL/);
   });
 
   it('reads ALLOWED_ORIGINS as a comma-separated list of origins, normalized', () => {
