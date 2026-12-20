@@ -25,7 +25,7 @@ curl -X POST localhost:3000/todos \
 
 ## Configuration
 
-Settings come from environment variables. All are optional.
+Settings come from environment variables. All are optional. `npm run dev` and `npm start` also read them from a `.env` file (git-ignored) when there is one.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
