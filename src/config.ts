@@ -60,10 +60,10 @@ const parseAppUrl = (value: string): string => {
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`APP_URL must be a URL such as https://todo.example.com, got "${value}"`);
+    throw new Error(`API_URL must be a URL such as https://todo.example.com, got "${value}"`);
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new Error(`APP_URL must be an http or https URL, got "${value}"`);
+    throw new Error(`API_URL must be an http or https URL, got "${value}"`);
   }
   return url.href.replace(/\/+$/, '');
 };
@@ -83,9 +83,9 @@ const parseOrigin = (value: string): string => {
 };
 
 export const loadConfig = (env: NodeJS.ProcessEnv): IAppConfig => {
-  const port = Number(env.PORT ?? 3000);
+  const port = Number(env.API_PORT ?? 3000);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    throw new Error(`PORT must be an integer between 0 and 65535, got "${env.PORT}"`);
+    throw new Error(`API_PORT must be an integer between 0 and 65535, got "${env.API_PORT}"`);
   }
 
   const { TLS_KEY_PATH: keyPath, TLS_CERT_PATH: certPath } = env;
@@ -109,7 +109,7 @@ export const loadConfig = (env: NodeJS.ProcessEnv): IAppConfig => {
       .filter(Boolean)
       .map(parseOrigin),
     rateLimiter: rateLimiter as TRateLimiterKind,
-    appUrl: parseAppUrl(env.APP_URL ?? 'http://localhost:3000'),
+    appUrl: parseAppUrl(env.API_URL ?? 'http://localhost:3000'),
     smtp: parseSmtp(env),
   };
 };

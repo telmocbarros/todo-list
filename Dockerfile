@@ -20,7 +20,7 @@ RUN npm ci --omit=dev
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
-    PORT=3000 \
+    API_PORT=3000 \
     DATABASE_PATH=/data/todo-list.db
 WORKDIR /app
 COPY package.json ./
@@ -38,7 +38,7 @@ EXPOSE 3000
 # Readiness, so an unhealthy container is one whose database does not answer. Plain HTTP: if you set
 # TLS_KEY_PATH and TLS_CERT_PATH the server speaks HTTPS, and this check has to change with it.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:' + process.env.API_PORT + '/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 
 # Not `npm start`: node must be the main process to receive SIGTERM and close the database cleanly
 CMD ["node", "dist/server.js"]

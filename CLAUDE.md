@@ -14,14 +14,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - `docker compose up -d` — local services from `compose.yaml`: Mailpit (SMTP on 1025, inbox at http://localhost:8025) and Postgres on 5432, which the app does not use yet (it is on SQLite). Both bind to 127.0.0.1 only.
 
-Tests are colocated as `src/**/*.test.ts`, and the project is developed test-first (write the failing test, then the implementation). The server listens on `PORT` (default 3000) and stores data in the SQLite file at `DATABASE_PATH` (default `./data/todo-list.db`, git-ignored).
+Tests are colocated as `src/**/*.test.ts`, and the project is developed test-first (write the failing test, then the implementation). The server listens on `API_PORT` (default 3000) and stores data in the SQLite file at `DATABASE_PATH` (default `./data/todo-list.db`, git-ignored).
 
 Configuration comes from environment variables, parsed and validated in `src/config.ts` (`loadConfig`):
-- `PORT`, `DATABASE_PATH` as above.
+- `API_PORT`, `DATABASE_PATH` as above.
 - `TLS_KEY_PATH` + `TLS_CERT_PATH` — serve HTTPS directly; they must be set together or startup fails. Leave both unset when a reverse proxy or the host terminates TLS (the usual deployment).
 - `TRUST_PROXY=true` — trust `X-Forwarded-*` headers so `req.ip` is the real client. Enable only behind a proxy you control, since otherwise clients can spoof their address.
 - `ALLOWED_ORIGINS` — comma-separated origins for a UI on another origin: allowed past the CSRF check and by CORS (`src/security.ts`).
-- `APP_URL` — where the web UI lives (default `http://localhost:3000`), used for the links in emails such as `${APP_URL}/verify-email?token=…`.
+- `API_URL` — where the web UI lives (default `http://localhost:3000`), used for the links in emails such as `${API_URL}/verify-email?token=…`.
 - `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_FROM`, `SMTP_USER` + `SMTP_PASSWORD` — send real email; without `SMTP_HOST`, emails are printed to the console. Port 465 uses TLS from the start; other ports must upgrade with STARTTLS, unless `SMTP_REQUIRE_TLS=false`, which is only for a local mail catcher such as Mailpit (`SMTP_HOST=localhost SMTP_PORT=1025`).
 - `RATE_LIMITER` — `plugin` (default, `@fastify/rate-limit`) or `custom` (our `SlidingWindowRateLimiter`). `src/app.rate-limit.test.ts` runs the same assertions against both, so a limit change must pass for both.
 

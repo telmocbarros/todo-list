@@ -51,11 +51,11 @@ describe('loadConfig', () => {
     });
   });
 
-  it('reads APP_URL for the links in emails, without a trailing slash, and rejects a non-URL', () => {
-    expect(loadConfig({ APP_URL: 'https://todo.example.com/' }).appUrl).toBe('https://todo.example.com');
-    expect(loadConfig({ APP_URL: 'https://example.com/todo/' }).appUrl).toBe('https://example.com/todo');
-    expect(() => loadConfig({ APP_URL: 'todo.example.com' })).toThrow(/APP_URL/);
-    expect(() => loadConfig({ APP_URL: 'javascript:alert(1)' })).toThrow(/APP_URL/);
+  it('reads API_URL for the links in emails, without a trailing slash, and rejects a non-URL', () => {
+    expect(loadConfig({ API_URL: 'https://todo.example.com/' }).appUrl).toBe('https://todo.example.com');
+    expect(loadConfig({ API_URL: 'https://example.com/todo/' }).appUrl).toBe('https://example.com/todo');
+    expect(() => loadConfig({ API_URL: 'todo.example.com' })).toThrow(/API_URL/);
+    expect(() => loadConfig({ API_URL: 'javascript:alert(1)' })).toThrow(/API_URL/);
   });
 
   it('reads ALLOWED_ORIGINS as a comma-separated list of origins, normalized', () => {
@@ -74,8 +74,8 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ RATE_LIMITER: 'redis' })).toThrow(/RATE_LIMITER/);
   });
 
-  it('reads PORT and DATABASE_PATH', () => {
-    const config = loadConfig({ PORT: '8080', DATABASE_PATH: '/data/todo.db' });
+  it('reads API_PORT and DATABASE_PATH', () => {
+    const config = loadConfig({ API_PORT: '8080', DATABASE_PATH: '/data/todo.db' });
     expect(config).toMatchObject({ port: 8080, databasePath: '/data/todo.db' });
   });
 
@@ -95,7 +95,7 @@ describe('loadConfig', () => {
     expect(loadConfig({ TRUST_PROXY: '1' }).trustProxy).toBe(false);
   });
 
-  it('rejects an invalid PORT', () => {
-    expect(() => loadConfig({ PORT: 'abc' })).toThrow(/PORT/);
+  it('rejects an invalid API_PORT', () => {
+    expect(() => loadConfig({ API_PORT: 'abc' })).toThrow(/API_PORT/);
   });
 });

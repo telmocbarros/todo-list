@@ -29,7 +29,7 @@ Settings come from environment variables. All are optional.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `3000` | Port to listen on |
+| `API_PORT` | `3000` | Port to listen on |
 | `DATABASE_PATH` | `./data/todo-list.db` | Location of the SQLite file. The folder is created if missing |
 | `TLS_KEY_PATH`, `TLS_CERT_PATH` | unset | Serve HTTPS directly. Set both or neither |
 | `TRUST_PROXY` | `false` | Set to `true` behind a reverse proxy you control, so the real client address is used. Without it every user shares the proxy's address, and its rate limits |
@@ -174,7 +174,7 @@ docker build -t todo-list .
 docker run -d --name todo-list -p 3000:3000 -v todo-data:/data todo-list
 ```
 
-The image runs as the unprivileged `node` user and keeps the database at `/data/todo-list.db`, so mount a volume on `/data`. A named volume works as is. A bind-mounted host folder must be writable by uid 1000. Pass any setting from [Configuration](#configuration) with `-e`, such as `-e APP_URL=https://todo.example.com -e TRUST_PROXY=true` behind a reverse proxy.
+The image runs as the unprivileged `node` user and keeps the database at `/data/todo-list.db`, so mount a volume on `/data`. A named volume works as is. A bind-mounted host folder must be writable by uid 1000. Pass any setting from [Configuration](#configuration) with `-e`, such as `-e API_URL=https://todo.example.com -e TRUST_PROXY=true` behind a reverse proxy.
 
 The container's health check calls `GET /ready` over plain HTTP. If you serve HTTPS from the container itself (`TLS_KEY_PATH` and `TLS_CERT_PATH`), the check has to be changed to match. Behind an orchestrator, use `GET /health` as the liveness probe and `GET /ready` as the readiness probe.
 
