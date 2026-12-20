@@ -27,5 +27,19 @@ services:
       timeout: 3s
       retries: 10
 
+  # Database browser at http://localhost:8978 (an admin account is created on first visit).
+  # Connect to Postgres as host `postgres`, port 5432; open SQLite at /data/todo-list.db.
+  # Avoid writing to the SQLite file while the app runs: it expects to be the only writer.
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:26.3.0
+    ports:
+      - 127.0.0.1:${CLOUDBEAVER_PORT:-8978}:8978
+    volumes:
+      - cloudbeaver-workspace:/opt/cloudbeaver/workspace
+      - ./data:/data
+    depends_on:
+      - postgres
+
 volumes:
   postgres-data:
+  cloudbeaver-workspace:
